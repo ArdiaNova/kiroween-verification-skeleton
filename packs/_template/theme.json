@@ -1,0 +1,17 @@
+{
+  "mode": {
+    "plain": {
+      "colors": {"background": "#ffffff", "text": "#1a1a1a", "accent": "#2563eb"},
+      "fonts": {"body": "system-ui, sans-serif"}
+    },
+    "halloween": {
+      "colors": {"background": "#1b1024", "text": "#f5e9ff", "accent": "#ff7a00"},
+      "fonts": {"body": "system-ui, sans-serif"}
+    }
+  },
+  "mascot": {
+    "idle": "mascot/idle.svg",
+    "success": "mascot/success.svg",
+    "alert": "mascot/alert.svg"
+  }
+}
