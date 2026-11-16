@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "verification-skeleton"
+version = "0.1.0"
+description = "Extract, verify, approve: a reusable skeleton for checking AI-extracted claims."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2",
+    "sqlalchemy>=2",
+    "fastapi",
+    "python-telegram-bot",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "hypothesis",
+]
+
+[tool.setuptools]
+packages = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests", "apps", "adapters"]
