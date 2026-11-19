@@ -4,22 +4,17 @@ The clock is injectable, so expiry never depends on the real time in tests.
 """
 
 import secrets
-from collections.abc import Callable, Sequence
-from datetime import datetime, timedelta, timezone
+from collections.abc import Sequence
+from datetime import timedelta
 from typing import Any
 
 import sqlalchemy as sa
 
+from core.clock import Clock, utc_now  # noqa: F401  (re-exported)
 from core.models import Extraction, Finding, Review
 from core.storage.sqlalchemy_store import SqlAlchemyStore, reviews
 
-Clock = Callable[[], datetime]
 DEFAULT_TTL = timedelta(minutes=30)
-
-
-def utc_now() -> datetime:
-    """Default clock. The only place in the session code that reads real time."""
-    return datetime.now(timezone.utc)
 
 
 class ReviewSessions:
