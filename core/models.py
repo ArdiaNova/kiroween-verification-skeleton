@@ -1,4 +1,4 @@
-"""Shared data models. Generic: nothing here knows about receipts or code."""
+"""Shared data models. Generic: no domain logic."""
 
 from collections.abc import Sequence
 from enum import StrEnum
