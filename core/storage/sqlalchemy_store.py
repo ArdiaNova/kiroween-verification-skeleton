@@ -81,6 +81,16 @@ reviews = sa.Table(
     sa.Column("expires_at", UTCDateTime, nullable=False, index=True),
 )
 
+request_log = sa.Table(
+    "request_log",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("visitor_id", sa.String, nullable=False),
+    sa.Column("at", UTCDateTime, nullable=False),
+    sa.Index("ix_request_log_visitor_at", "visitor_id", "at"),
+    sa.Index("ix_request_log_at", "at"),
+)
+
 
 def _make_engine(url: str) -> Engine:
     if not url.startswith("sqlite"):
