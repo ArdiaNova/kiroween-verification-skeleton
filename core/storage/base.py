@@ -1,5 +1,7 @@
 """Storage interface for approved Records."""
 
+from __future__ import annotations
+
 from typing import Protocol
 
 from core.models import Record
