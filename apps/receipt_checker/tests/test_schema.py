@@ -1,0 +1,276 @@
+import importlib
+import json
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+from pydantic import ValidationError
+
+import apps.receipt_checker as app_package
+import core.pack as pack_module
+from apps.receipt_checker.pack import PACK
+from apps.receipt_checker.schema import ReceiptClaims, ReceiptItem
+from core.errors import StageError
+from core.extract import extract
+from core.pack import get, register
+from tests.fakes import FakeLLMClient
+
+WIB = timezone(timedelta(hours=7))
+ITEM = {"name": "Nasi goreng", "quantity": "2", "unit_price": "25000", "line_total": "50000"}
+VALID = {
+    "store": "Warung Makan Sari",
+    "date": "2026-03-04T14:30:00+07:00",
+    "items": [ITEM, {"name": "Es teh", "quantity": "1", "unit_price": "5000", "line_total": "5000"}],
+    "subtotal": "55000",
+    "tax": "5500.50",
+    "total": "60500.50",
+}
+MONEY_PATHS = [  # (where to put the bad value, how to build the payload)
+    ("total", lambda v: {**VALID, "total": v}),
+    ("subtotal", lambda v: {**VALID, "subtotal": v}),
+    ("tax", lambda v: {**VALID, "tax": v}),
+    ("items.0.quantity", lambda v: {**VALID, "items": [{**ITEM, "quantity": v}]}),
+    ("items.0.unit_price", lambda v: {**VALID, "items": [{**ITEM, "unit_price": v}]}),
+    ("items.0.line_total", lambda v: {**VALID, "items": [{**ITEM, "line_total": v}]}),
+]
+
+
+@pytest.fixture(autouse=True)
+def clean_registry():
+    saved = dict(pack_module._registry)
+    pack_module._registry.clear()
+    yield
+    pack_module._registry.clear()
+    pack_module._registry.update(saved)
+
+
+def rejected_fields(payload) -> list[str]:
+    with pytest.raises(ValidationError) as err:
+        ReceiptClaims.model_validate(payload)
+    return [".".join(str(p) for p in e["loc"]) for e in err.value.errors()]
+
+
+# ---- the pack ----------------------------------------------------------------
+
+
+def test_pack_registers_under_the_folder_name() -> None:
+    register(PACK)
+    assert get("receipt_checker") is PACK
+    assert PACK.name == Path(app_package.__file__).parent.name == "receipt_checker"
+    assert (PACK.schema, PACK.prompt_version, PACK.rules) == (ReceiptClaims, "receipt-v1", [])
+    assert PACK.post_verify is None and PACK.prompt.strip()
+
+
+def test_adapters_can_load_the_pack_by_name() -> None:
+    module = importlib.import_module("apps.receipt_checker.pack")
+    assert module.PACK is PACK
+
+
+def test_theme_is_the_template_placeholder() -> None:
+    here = Path(app_package.__file__).parent
+    template = Path(app_package.__file__).parents[2] / "packs" / "_template" / "theme.json"
+    assert (here / "theme.json").read_bytes() == template.read_bytes()
+    assert PACK.theme.mascot.alert
+
+
+def test_prompt_gives_the_instructions_the_schema_cannot() -> None:
+    prompt = PACK.prompt
+    for needle in ("JSON only", "ISO 8601", "+07:00", "WIB", "No currency symbols", "thousand separators",
+                   "Do not invent"):
+        assert needle in prompt, needle
+
+
+# ---- valid input -------------------------------------------------------------
+
+
+def test_a_valid_sample_validates_with_exact_decimals_and_an_aware_date() -> None:
+    claims = ReceiptClaims.model_validate(VALID)
+    assert claims.store == "Warung Makan Sari"
+    assert claims.date == datetime(2026, 3, 4, 14, 30, tzinfo=WIB) and claims.date.utcoffset() == timedelta(hours=7)
+    assert (claims.subtotal, claims.tax, claims.total) == (Decimal("55000"), Decimal("5500.50"), Decimal("60500.50"))
+    assert [i.line_total for i in claims.items] == [Decimal("50000"), Decimal("5000")]
+    assert all(isinstance(v, Decimal) for v in (claims.total, claims.items[0].quantity, claims.items[0].unit_price))
+
+
+def test_valid_json_text_validates_the_same_way() -> None:
+    assert ReceiptClaims.model_validate_json(json.dumps(VALID)) == ReceiptClaims.model_validate(VALID)
+
+
+def test_integers_and_utc_dates_are_accepted() -> None:
+    payload = {**VALID, "total": 60500, "date": "2026-03-04T07:30:00Z",
+               "items": [{**ITEM, "quantity": 2, "unit_price": 25000, "line_total": 50000}]}
+    claims = ReceiptClaims.model_validate(payload)
+    assert claims.total == Decimal("60500") and claims.date.utcoffset() == timedelta(0)
+    assert ReceiptClaims.model_validate_json(json.dumps(payload)) == claims
+
+
+def test_subtotal_and_tax_may_be_null_but_the_keys_are_required() -> None:
+    claims = ReceiptClaims.model_validate({**VALID, "subtotal": None, "tax": None})
+    assert claims.subtotal is None and claims.tax is None
+    missing = {k: v for k, v in VALID.items() if k != "tax"}
+    assert rejected_fields(missing) == ["tax"]
+
+
+def test_validated_claims_survive_the_json_mode_round_trip_the_pipeline_uses() -> None:
+    claims = ReceiptClaims.model_validate(VALID)
+    dumped = claims.model_dump(mode="json")  # what extract stores in Extraction.claims
+    assert dumped["total"] == "60500.50" and dumped["date"].startswith("2026-03-04T14:30:00")
+    assert ReceiptClaims.model_validate(dumped) == claims  # verify() validates it again
+
+
+# ---- unknown fields, naive dates ---------------------------------------------
+
+
+def test_unknown_fields_are_rejected_at_both_levels() -> None:
+    assert rejected_fields({**VALID, "currency": "IDR"}) == ["currency"]
+    assert rejected_fields({**VALID, "items": [{**ITEM, "sku": "A1"}]}) == ["items.0.sku"]
+    with pytest.raises(ValidationError):
+        ReceiptItem.model_validate({**ITEM, "extra": 1})
+
+
+@pytest.mark.parametrize("missing", list(VALID))
+def test_every_field_is_required(missing: str) -> None:
+    assert rejected_fields({k: v for k, v in VALID.items() if k != missing}) == [missing]
+
+
+@pytest.mark.parametrize(
+    "date",
+    ["2026-03-04T14:30:00", "2026-03-04 14:30:00", "2026-03-04", datetime(2026, 3, 4, 14, 30)],
+)
+def test_a_naive_date_is_rejected(date) -> None:
+    assert rejected_fields({**VALID, "date": date}) == ["date"]
+    if isinstance(date, str):
+        with pytest.raises(ValidationError):
+            ReceiptClaims.model_validate_json(json.dumps({**VALID, "date": date}))
+
+
+def test_an_aware_python_datetime_is_accepted() -> None:
+    claims = ReceiptClaims.model_validate({**VALID, "date": datetime(2026, 3, 4, 14, 30, tzinfo=WIB)})
+    assert claims.date.tzinfo is not None
+
+
+# ---- floats: one rule, everywhere --------------------------------------------
+
+
+@pytest.mark.parametrize("path,build", MONEY_PATHS)
+@pytest.mark.parametrize("value", [12.5, 0.1, 150000.0, 1e3, -3.25])
+def test_a_python_float_is_rejected_in_every_money_and_quantity_field(path, build, value) -> None:
+    assert rejected_fields(build(value)) == [path]
+
+
+@pytest.mark.parametrize("path,build", MONEY_PATHS)
+@pytest.mark.parametrize("text", ["12.5", "0.1", "150000.0", "1e3", "-3.25", "1E-2"])
+def test_a_json_number_with_a_decimal_point_or_exponent_is_rejected_the_same_way(path, build, text) -> None:
+    raw = json.dumps(build("PLACEHOLDER")).replace('"PLACEHOLDER"', text)
+    with pytest.raises(ValidationError) as err:
+        ReceiptClaims.model_validate_json(raw)
+    assert [".".join(str(p) for p in e["loc"]) for e in err.value.errors()] == [path]
+
+
+def test_the_float_error_tells_the_model_what_to_send() -> None:
+    with pytest.raises(ValidationError) as err:
+        ReceiptClaims.model_validate({**VALID, "total": 12.5})
+    (error,) = err.value.errors()
+    assert error["type"] == "no_float" and '"12.50"' in error["msg"] and "string" in error["msg"]
+
+
+@pytest.mark.parametrize("text", ["12", "-5", "0", "150000"])
+def test_json_integers_are_accepted(text: str) -> None:
+    raw = json.dumps(VALID).replace('"60500.50"', text)
+    assert ReceiptClaims.model_validate_json(raw).total == Decimal(text)
+
+
+@pytest.mark.parametrize(
+    "bad", ["Rp 12.500", "1,000", "12,50", "abc", "", "  ", "NaN", "Infinity", "-Infinity", True, False, None, [], {}]
+)
+def test_other_bad_money_values_are_rejected(bad) -> None:
+    assert rejected_fields({**VALID, "total": bad}) == ["total"]
+
+
+def test_float_money_is_never_silently_repaired() -> None:
+    payload = {**VALID, "total": 60500.5}
+    with pytest.raises(ValidationError):
+        ReceiptClaims.model_validate(payload)
+    assert payload["total"] == 60500.5  # the input was not changed
+
+
+@given(st.floats(allow_nan=False, allow_infinity=False))
+def test_any_float_is_rejected_as_python_value_and_as_json_number(value: float) -> None:
+    assert rejected_fields({**VALID, "total": value}) == ["total"]
+    raw = json.dumps({**VALID, "total": value})
+    with pytest.raises(ValidationError):
+        ReceiptClaims.model_validate_json(raw)
+
+
+@given(st.decimals(allow_nan=False, allow_infinity=False, min_value=-10**15, max_value=10**15, places=2))
+def test_any_decimal_string_round_trips_exactly(amount: Decimal) -> None:
+    claims = ReceiptClaims.model_validate({**VALID, "total": str(amount)})
+    assert claims.total == amount
+    again = ReceiptClaims.model_validate_json(claims.model_dump_json())
+    assert again.total == amount and again == claims
+
+
+# ---- the JSON schema the model sees --------------------------------------------
+
+
+def test_json_schema_is_generated_from_the_model_and_asks_for_strings() -> None:
+    schema = ReceiptClaims.model_json_schema()
+    props = schema["properties"]
+    assert schema["additionalProperties"] is False
+    assert set(schema["required"]) == set(VALID)  # nullable, but never omitted
+    assert props["total"]["type"] == "string"
+    assert props["date"]["format"] == "date-time"
+    assert {"type": "null"} in props["tax"]["anyOf"] and {"type": "string"} in props["tax"]["anyOf"]
+    item = schema["$defs"]["ReceiptItem"]
+    assert item["additionalProperties"] is False
+    for name in ("quantity", "unit_price", "line_total"):
+        assert item["properties"][name]["type"] == "string"
+    assert _schema_types(schema) <= {"string", "object", "array", "null"}  # nothing invites a float
+
+
+def _schema_types(node) -> set[str]:
+    """All values of "type" in a JSON schema, at any depth. Ignores descriptions."""
+    found: set[str] = set()
+    if isinstance(node, dict):
+        if isinstance(node.get("type"), str):
+            found.add(node["type"])
+        for value in node.values():
+            found |= _schema_types(value)
+    elif isinstance(node, list):
+        for value in node:
+            found |= _schema_types(value)
+    return found
+
+
+def test_every_field_has_a_description() -> None:
+    for model in (ReceiptClaims, ReceiptItem):
+        for name, field in model.model_fields.items():
+            assert field.description and field.description.strip(), f"{model.__name__}.{name}"
+    schema = ReceiptClaims.model_json_schema()
+    assert all("description" in p for p in schema["properties"].values())
+    assert all("description" in p for p in schema["$defs"]["ReceiptItem"]["properties"].values())
+
+
+# ---- with the extract stage ---------------------------------------------------
+
+
+def test_extract_retries_a_float_answer_and_accepts_the_string_answer() -> None:
+    with_float = json.dumps({**VALID, "total": 60500.5}).replace("60500.5", "60500.5")
+    client = FakeLLMClient([with_float, json.dumps(VALID)], model="fake-1")
+    result = extract(PACK, client, text="struk", clock=lambda: datetime(2026, 3, 4, tzinfo=timezone.utc))
+    assert len(client.calls) == 2
+    assert "total: Give amounts and quantities as a string" in client.calls[1].prompt
+    assert result.claims["total"] == "60500.50" and result.claims["tax"] == "5500.50"
+    assert (result.pack, result.prompt_version) == ("receipt_checker", "receipt-v1")
+    assert client.calls[0].json_schema == ReceiptClaims.model_json_schema()
+
+
+def test_extract_gives_up_after_three_float_answers() -> None:
+    bad = json.dumps({**VALID, "total": 12.5})
+    client = FakeLLMClient([bad, bad, bad])
+    with pytest.raises(StageError) as err:
+        extract(PACK, client, text="struk")
+    assert err.value.stage == "extract" and len(client.calls) == 3
