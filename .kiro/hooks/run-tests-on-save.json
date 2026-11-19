@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run tests on Python save",
+      "trigger": "PostFileSave",
+      "description": "Runs the full pytest suite, including the Hypothesis property-based tests, with the repo .venv whenever a Python file under core/, apps/ or packs/ is saved. On failure it reports the failing test names and does not change any code.",
+      "matcher": "(^|/)(core|apps|packs)/.*\\.py$",
+      "action": {
+        "type": "command",
+        "command": "out=$(.venv/bin/pytest -q -rfE --tb=no 2>&1); code=$?; if [ \"$code\" -eq 0 ]; then echo \"$out\" | tail -n 1; else { echo \"$out\"; echo; echo \"Tests failed. Report the failing test names above to the user. Do not change any code unless the user asks.\"; } >&2; fi; exit \"$code\"",
+        "timeout": 120
+      }
+    }
+  ]
+}
