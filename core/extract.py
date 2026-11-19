@@ -38,7 +38,7 @@ def extract(
         try:
             claims = pack.schema.model_validate_json(raw)
         except ValidationError as exc:
-            error = _describe(exc)
+            error = describe_errors(exc)
             prompt = _retry_prompt(pack.prompt, error)
             continue
         return Extraction(
@@ -74,7 +74,7 @@ def _ask(
         raise StageError("extract", f"The model call failed ({type(exc).__name__}).") from exc
 
 
-def _describe(exc: ValidationError) -> str:
+def describe_errors(exc: ValidationError) -> str:
     """Field paths and messages only. The rejected values are left out."""
     errors = exc.errors(include_input=False, include_url=False, include_context=False)
     lines = [f"{'.'.join(str(p) for p in e['loc']) or '(root)'}: {e['msg']}" for e in errors]

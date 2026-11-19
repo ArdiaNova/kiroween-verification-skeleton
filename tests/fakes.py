@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 
 
 @dataclass(frozen=True)
@@ -44,3 +45,16 @@ class FakeLLMClient:
             )
         self.calls.append(Call(prompt, text, image, json_schema))
         return self._queue.pop(0)
+
+
+class FakeClock:
+    """A clock the test controls. Pass it wherever the Core takes a Clock."""
+
+    def __init__(self, now: datetime) -> None:
+        self.now = now
+
+    def __call__(self) -> datetime:
+        return self.now
+
+    def advance(self, delta: timedelta) -> None:
+        self.now += delta

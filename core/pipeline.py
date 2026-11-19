@@ -1,0 +1,171 @@
+"""The four functions adapters call: start, edit, approve, reject.
+
+Everything the pipeline needs is passed in one PipelineContext. There are no
+hidden globals except the pack registry. Every function takes the caller's
+visitor_id. A review that is missing, expired, or owned by someone else gives the
+same StageError("<stage>", "Review not found."), so a visitor cannot find out
+whether another visitor's review id exists. Nothing is written to the Record
+storage except by approve().
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import timedelta
+from typing import Any
+
+from pydantic import ValidationError
+
+from core.clock import Clock, utc_now
+from core.edits import apply_changes
+from core.errors import PackError, Stage, StageError
+from core.extract import describe_errors, extract
+from core.limits import Limits, RateLimiter
+from core.llm import LLMClient
+from core.models import AuditEntry, Finding, Record, Review
+from core.pack import DomainPack, get
+from core.session import DEFAULT_TTL, ReviewSessions
+from core.storage.base import Storage
+from core.storage.sqlalchemy_store import SqlAlchemyStore
+from core.verify import verify
+
+NOT_FOUND = "Review not found."
+WHOLE_CLAIMS = "$"  # field_path of the audit entry that holds the original extraction
+
+
+@dataclass(frozen=True)
+class PipelineContext:
+    store: Storage
+    sessions: ReviewSessions
+    limiter: RateLimiter
+    client: LLMClient
+    clock: Clock = utc_now
+
+    @classmethod
+    def build(
+        cls,
+        store: SqlAlchemyStore,
+        client: LLMClient,
+        *,
+        limits: Limits | None = None,
+        ttl: timedelta = DEFAULT_TTL,
+        clock: Clock = utc_now,
+    ) -> PipelineContext:
+        """Wire sessions and the rate limiter to the same store and clock."""
+        return cls(
+            store=store,
+            sessions=ReviewSessions(store, ttl=ttl, clock=clock),
+            limiter=RateLimiter(store, limits, clock=clock),
+            client=client,
+            clock=clock,
+        )
+
+
+def start(
+    ctx: PipelineContext,
+    pack: str,
+    *,
+    text: str | None = None,
+    image: bytes | None = None,
+    audio: bytes | None = None,
+    visitor_id: str,
+) -> Review:
+    if audio is not None:
+        raise StageError("start", "Audio input is not supported yet. Send text or an image.")
+    if not visitor_id:
+        raise StageError("start", "A visitor id is required.")
+    domain = _get_pack(pack, "start")
+    ctx.limiter.check_and_record(visitor_id)
+    extraction = extract(domain, ctx.client, text=text, image=image, clock=ctx.clock)
+    findings = _verify(ctx, domain, extraction.claims, visitor_id)
+    return ctx.sessions.create(
+        pack=domain.name,
+        owner=visitor_id,
+        extraction=extraction,
+        claims=extraction.claims,
+        findings=findings,
+    )
+
+
+def edit(
+    ctx: PipelineContext, review_id: str, changes: Mapping[str, Any], *, visitor_id: str
+) -> Review:
+    review = _load_owned(ctx, review_id, visitor_id, "edit")
+    pack = _get_pack(review.pack, "edit")
+    edited, applied = apply_changes(review.claims, changes)
+    claims = _validated(pack, edited)
+    findings = _verify(ctx, pack, claims, review.owner)
+    now = ctx.clock()
+    entries = [
+        AuditEntry(at=now, kind="edit", field_path=path, old=old, new=new)
+        for path, old, new in applied
+    ]
+    updated = review.model_copy(
+        update={"claims": claims, "findings": findings, "edits": [*review.edits, *entries]}
+    )
+    if not ctx.sessions.update(updated):
+        raise StageError("edit", NOT_FOUND)
+    return updated
+
+
+def approve(ctx: PipelineContext, review_id: str, *, visitor_id: str) -> Record:
+    review = _load_owned(ctx, review_id, visitor_id, "approve")
+    original = AuditEntry(
+        at=review.extraction.created_at,
+        kind="extraction",
+        field_path=WHOLE_CLAIMS,
+        new=review.extraction.claims,
+    )
+    record = Record(
+        id=review.id,  # one review can only ever become one Record (primary key)
+        pack=review.pack,
+        owner=review.owner,
+        claims=review.claims,
+        findings=review.findings,
+        model=review.extraction.model,
+        prompt_version=review.extraction.prompt_version,
+        approved_at=ctx.clock(),
+        audit=[original, *review.edits],
+    )
+    try:
+        ctx.store.save(record)
+    except Exception as exc:
+        raise StageError("approve", "The record could not be saved. Nothing was approved.") from exc
+    ctx.sessions.delete(review.id)
+    return record
+
+
+def reject(ctx: PipelineContext, review_id: str, *, visitor_id: str) -> None:
+    review = _load_owned(ctx, review_id, visitor_id, "reject")
+    if not ctx.sessions.delete(review.id):
+        raise StageError("reject", NOT_FOUND)
+
+
+def _load_owned(ctx: PipelineContext, review_id: str, visitor_id: str, stage: Stage) -> Review:
+    review = ctx.sessions.get(review_id)
+    if review is None or not visitor_id or review.owner != visitor_id:
+        raise StageError(stage, NOT_FOUND)
+    return review
+
+
+def _get_pack(name: str, stage: Stage) -> DomainPack:
+    try:
+        return get(name)
+    except PackError as exc:
+        raise StageError(stage, str(exc)) from exc
+
+
+def _validated(pack: DomainPack, claims: dict[str, Any]) -> dict[str, Any]:
+    """Check edited claims against the pack schema. Returns them in JSON mode."""
+    try:
+        return pack.schema.model_validate(claims).model_dump(mode="json")
+    except ValidationError as exc:
+        message = f"The edited values are not valid: {describe_errors(exc)}"
+        raise StageError("edit", message) from exc
+
+
+def _verify(
+    ctx: PipelineContext, pack: DomainPack, claims: dict[str, Any], owner: str
+) -> list[Finding]:
+    return verify(pack, claims, owner=owner, storage=ctx.store, clock=ctx.clock)
