@@ -76,20 +76,20 @@ All tests are required. Every rule has an example test and a Hypothesis property
 
 - [ ] 11. Create the Receipt Checker schema, prompt, and pack
   - Goal: the receipt Domain Pack, without rules yet beyond an empty list.
-  - Files: `apps/receipt_checker/schema.py` (store, date, items[name, quantity, unit_price, line_total], subtotal, tax, total; Decimal money; tz-aware date; `extra="forbid"`; field descriptions), `apps/receipt_checker/prompt.md`, `apps/receipt_checker/pack.py` (starts from the template), `tests/test_schema.py`.
-  - Requirements: 2.4, 9.1, 3.1
-  - Done when: the pack registers, a valid sample validates, and unknown fields, float money, and naive dates are rejected.
+  - Files: `apps/receipt_checker/schema.py` (store, currency, date, items[name, quantity, unit_price, line_total], subtotal, tax, total; Decimal money; tz-aware date; `extra="forbid"`; field descriptions), `apps/receipt_checker/prompt.md`, `apps/receipt_checker/pack.py` (starts from the template), `tests/test_schema.py`.
+  - Requirements: 2.4, 9.1, 9.2, 3.1
+  - Done when: the pack registers, a valid sample validates, unknown fields, float money, naive dates, and a currency other than IDR or USD are rejected, and a missing currency defaults to USD.
 
 - [ ] 12. Implement Receipt Checker rules and tests
   - Goal: the six deterministic rules.
-  - Files: `apps/receipt_checker/rules.py` (`line_sum_matches_subtotal`, `subtotal_plus_tax_equals_total`, `qty_times_price_equals_line`, `possible_duplicate`, `unusual_price`, `implausible_date`; pure; use `ctx.now` and `ctx.history`; Findings include evidence), `apps/receipt_checker/tests/test_rules.py` (example tests and one Hypothesis property test per rule).
-  - Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 9.2
-  - Done when: every rule has an example test and a Hypothesis test, all pass, and no rule calls `datetime.now()` or does I/O.
+  - Files: `apps/receipt_checker/rules.py` (`line_sum_matches_subtotal`, `subtotal_plus_tax_equals_total`, `qty_times_price_equals_line`, `possible_duplicate`, `unusual_price`, `implausible_date`; pure; use `ctx.now` and `ctx.history`; amounts rounded to the currency's minor unit; Findings include evidence and currency), `apps/receipt_checker/tests/test_rules.py` (example tests and one Hypothesis property test per rule).
+  - Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 9.2, 9.3
+  - Done when: every rule has an example test and a Hypothesis test, all pass, no rule calls `datetime.now()` or does I/O, and rules never mix currencies in history checks.
 
 - [ ] 13. Create the sample generator and sample data
   - Goal: safe sample receipts for the demo button and for tests.
-  - Files: `apps/receipt_checker/samples/generate.py` (synthetic receipts with planted errors, one per rule), `apps/receipt_checker/samples/` (generated JSON or text samples, a placeholder folder `cord/` with a few CORD photos and a `README`, a folder `own/` for redacted own receipts), `apps/receipt_checker/tests/test_samples.py`.
-  - Requirements: 9.3, 9.4, 9.5
+  - Files: `apps/receipt_checker/samples/generate.py` (synthetic receipts with planted errors, one per rule; sample receipts must include both IDR and USD examples, and at least one planted error in each currency), `apps/receipt_checker/samples/` (generated JSON or text samples, a placeholder folder `cord/` with a few CORD photos and a `README`, a folder `own/` for redacted own receipts), `apps/receipt_checker/tests/test_samples.py`.
+  - Requirements: 9.4, 9.5, 9.6
   - Done when: running the script reproduces the samples, each planted error triggers its matching rule in a test, and no real customer receipts exist in the repo.
 
 ## Group 7: Web adapter
@@ -103,7 +103,7 @@ All tests are required. Every rule has an example test and a Hypothesis property
 - [ ] 15. Build the mobile-first web page
   - Goal: a usable page for photo or text input, review, edit, approve.
   - Files: `adapters/web/static/index.html`, `adapters/web/static/app.js`, `adapters/web/static/style.css` (CSS variables for theme tokens, plain default), `adapters/web/tests/test_page.py`.
-  - Requirements: 7.1, 9.3, 5.1, 5.2, 5.3, 5.4
+  - Requirements: 7.1, 9.4, 5.1, 5.2, 5.3, 5.4
   - Done when: the page is served, contains a photo input, a text input, edit fields, approve and reject buttons, and a "Try with a sample receipt" button, and a test confirms those elements exist.
 
 ## Group 8: Theme layer
@@ -117,7 +117,7 @@ All tests are required. Every rule has an example test and a Hypothesis property
 - [ ] 17. Checkpoint: run all tests
   - Goal: confirm Core, Receipt Checker, web adapter, and theme work together.
   - Files: none, unless fixes are needed.
-  - Requirements: 1.1, 7.3, 9.1, 9.2
+  - Requirements: 1.1, 7.3, 9.1, 9.3
   - Done when: `pytest` passes, and a test runs the receipt sample through the web routes and gets the expected Findings.
 
 ## Group 9: RepoNecromancer
@@ -158,9 +158,9 @@ All tests are required. Every rule has an example test and a Hypothesis property
 
 - [ ] 23. Write documentation and credits, and check the license
   - Goal: a repo a judge can set up and extend.
-  - Files: `README.md` (what it is, setup, env vars, how to run both apps and both adapters, how to run tests, "How to add a third Domain Pack", note that the public demo runs bundled samples only), `CREDITS.md` (CORD dataset, CC BY 4.0, with link, authors, and a statement of changes), `LICENSE` check, `tests/test_repo_hygiene.py`.
-  - Requirements: 12.6, 12.7, 12.8, 9.4, 9.5, 11.2
-  - Done when: the hygiene test confirms `LICENSE` exists and is MIT, `.gitignore` does not list `.kiro`, `CREDITS.md` mentions CORD and CC BY 4.0, README has the "add a third Domain Pack" section, and no file in the repo matches common secret patterns.
+  - Files: `README.md` (what it is, setup, env vars, how to run both apps and both adapters, how to run tests, "How to add a third Domain Pack", a "Supported currencies" section saying IDR and USD are supported, the default is USD, and other currencies are rejected, note that the public demo runs bundled samples only), `CREDITS.md` (CORD dataset, CC BY 4.0, with link, authors, and a statement of changes), `LICENSE` check, `tests/test_repo_hygiene.py`.
+  - Requirements: 12.6, 12.7, 12.8, 9.2, 9.5, 9.6, 11.2
+  - Done when: the hygiene test confirms `LICENSE` exists and is MIT, `.gitignore` does not list `.kiro`, `CREDITS.md` mentions CORD and CC BY 4.0, README has the "add a third Domain Pack" section, `tests/test_repo_hygiene.py` checks that the README contains the "Supported currencies" section, and no file in the repo matches common secret patterns.
 
 - [ ] 24. Final checkpoint: run all tests
   - Goal: confirm the whole project is consistent.
@@ -184,6 +184,6 @@ All tests are required. Every rule has an example test and a Hypothesis property
 - The web page is plain HTML, CSS, and JavaScript without a build step. Page tests check served content, not browser behavior.
 - CORD photos are added manually by the author with attribution. Task 13 creates the folder and notes only.
 - `RuleContext.now` is already in design.md and is set by Core from an injectable clock, so tests can fix the time.
-- Receipt currency defaults to IDR (whole rupiah) as in the steering file `money-and-time.md`.
+- Receipt currency is IDR or USD, default USD; the minor unit comes from the currency.
 - Task 8 stays unchecked until the user chooses a provider. Tasks that need a real model use the fake client.
 - Task 25 is outside the 24 required tasks and can be skipped.

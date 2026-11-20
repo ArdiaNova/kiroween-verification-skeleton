@@ -103,11 +103,12 @@ Core idea: an AI model may extract or suggest, but a deterministic rule or test 
 
 **User story:** As a small business owner, I want a receipt turned into clean data, with mistakes flagged before I save it.
 
-1. WHEN a receipt photo or text is submitted, THE app SHALL extract store name, date, line items (name, quantity, unit price, line total), subtotal, tax, and total.
-2. THE app SHALL provide these rules: sum of line totals equals the subtotal, subtotal plus tax equals the total, quantity times unit price equals the line total, possible duplicate receipt, unusual price compared to the same item in earlier Records, and implausible date.
-3. THE app SHALL provide a "Try with a sample receipt" button that needs no upload.
-4. THE sample data SHALL consist of synthetic receipts with planted errors, a small set of photos from the open CORD dataset (credited under its CC BY 4.0 license), and the author's own receipts with private details hidden.
-5. THE repo SHALL NOT contain any real customer's receipts.
+1. WHEN a receipt photo or text is submitted, THE app SHALL extract store name, currency, date, line items (name, quantity, unit price, line total), subtotal, tax, and total.
+2. THE app SHALL support the currencies IDR and USD. The default is USD when a receipt shows no currency. WHEN a receipt shows any other currency, THE app SHALL reject the extraction with a clear error and SHALL NOT convert or relabel the amounts. THE rules SHALL round every amount to the minor unit of the receipt's currency (IDR: 0 decimals, USD: 2 decimals) before comparing, and SHALL NOT compare records of different currencies in the duplicate and unusual-price checks.
+3. THE app SHALL provide these rules: sum of line totals equals the subtotal, subtotal plus tax equals the total, quantity times unit price equals the line total, possible duplicate receipt, unusual price compared to the same item in earlier Records, and implausible date.
+4. THE app SHALL provide a "Try with a sample receipt" button that needs no upload.
+5. THE sample data SHALL consist of synthetic receipts with planted errors, a small set of photos from the open CORD dataset (credited under its CC BY 4.0 license), and the author's own receipts with private details hidden.
+6. THE repo SHALL NOT contain any real customer's receipts.
 
 ## Requirement 10: App 2, RepoNecromancer
 
@@ -148,3 +149,4 @@ Core idea: an AI model may extract or suggest, but a deterministic rule or test 
 - Running arbitrary uploaded repositories
 - Medical or other regulated domains
 - Payments, accounts, and multi-user permissions
+- Currencies other than IDR and USD, and currency conversion
