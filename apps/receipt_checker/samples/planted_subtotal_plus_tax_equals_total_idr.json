@@ -1,0 +1,28 @@
+{
+  "store": "Toko Sarenja",
+  "currency": "IDR",
+  "date": "2026-05-27T09:20:00+07:00",
+  "items": [
+    {
+      "name": "Minyak goreng",
+      "quantity": "2",
+      "unit_price": "18000",
+      "line_total": "36000"
+    },
+    {
+      "name": "Gula",
+      "quantity": "1",
+      "unit_price": "16500",
+      "line_total": "16500"
+    },
+    {
+      "name": "Teh celup",
+      "quantity": "3",
+      "unit_price": "7500",
+      "line_total": "22500"
+    }
+  ],
+  "subtotal": "75000",
+  "tax": "8250",
+  "total": "85250"
+}

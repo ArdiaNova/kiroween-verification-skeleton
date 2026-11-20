@@ -1,0 +1,30 @@
+[
+  {
+    "store": "Warung Mendari",
+    "currency": "IDR",
+    "date": "2026-05-25T19:28:00+07:00",
+    "items": [
+      {
+        "name": "Sate ayam",
+        "quantity": "2",
+        "unit_price": "28000",
+        "line_total": "56000"
+      },
+      {
+        "name": "Lontong",
+        "quantity": "2",
+        "unit_price": "4000",
+        "line_total": "8000"
+      },
+      {
+        "name": "Es jeruk",
+        "quantity": "2",
+        "unit_price": "6000",
+        "line_total": "12000"
+      }
+    ],
+    "subtotal": "76000",
+    "tax": "7600",
+    "total": "83600"
+  }
+]

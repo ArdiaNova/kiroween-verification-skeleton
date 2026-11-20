@@ -1,0 +1,22 @@
+{
+  "store": "Quillon Cafe",
+  "currency": "USD",
+  "date": "2026-05-29T08:10:00+00:00",
+  "items": [
+    {
+      "name": "Cold brew",
+      "quantity": "1",
+      "unit_price": "12.00",
+      "line_total": "12.00"
+    },
+    {
+      "name": "Muffin",
+      "quantity": "1",
+      "unit_price": "3.50",
+      "line_total": "3.50"
+    }
+  ],
+  "subtotal": "15.50",
+  "tax": "1.24",
+  "total": "16.74"
+}

@@ -1,0 +1,22 @@
+{
+  "store": "Warung Selira",
+  "currency": "IDR",
+  "date": "2026-05-24T11:45:00+07:00",
+  "items": [
+    {
+      "name": "Mie ayam",
+      "quantity": "2",
+      "unit_price": "15000",
+      "line_total": "30000"
+    },
+    {
+      "name": "Es teh",
+      "quantity": "2",
+      "unit_price": "4000",
+      "line_total": "8000"
+    }
+  ],
+  "subtotal": "38000",
+  "tax": null,
+  "total": "38000"
+}

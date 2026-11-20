@@ -1,0 +1,28 @@
+{
+  "store": "Velmora Cafe",
+  "currency": "USD",
+  "date": "2026-05-30T10:15:00+00:00",
+  "items": [
+    {
+      "name": "Latte",
+      "quantity": "1",
+      "unit_price": "12.49",
+      "line_total": "12.49"
+    },
+    {
+      "name": "Mocha",
+      "quantity": "1",
+      "unit_price": "12.49",
+      "line_total": "12.49"
+    },
+    {
+      "name": "Croissant",
+      "quantity": "2",
+      "unit_price": "3.20",
+      "line_total": "6.40"
+    }
+  ],
+  "subtotal": "31.38",
+  "tax": "2.51",
+  "total": "33.89"
+}

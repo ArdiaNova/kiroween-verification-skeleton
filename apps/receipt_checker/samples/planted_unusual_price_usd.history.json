@@ -1,0 +1,66 @@
+[
+  {
+    "store": "Quillon Cafe",
+    "currency": "USD",
+    "date": "2026-05-02T09:00:00+00:00",
+    "items": [
+      {
+        "name": "Cold brew",
+        "quantity": "1",
+        "unit_price": "4.50",
+        "line_total": "4.50"
+      }
+    ],
+    "subtotal": "4.50",
+    "tax": null,
+    "total": "4.50"
+  },
+  {
+    "store": "Quillon Cafe",
+    "currency": "USD",
+    "date": "2026-05-09T09:00:00+00:00",
+    "items": [
+      {
+        "name": "Cold brew",
+        "quantity": "1",
+        "unit_price": "4.50",
+        "line_total": "4.50"
+      }
+    ],
+    "subtotal": "4.50",
+    "tax": null,
+    "total": "4.50"
+  },
+  {
+    "store": "Quillon Cafe",
+    "currency": "USD",
+    "date": "2026-05-16T09:00:00+00:00",
+    "items": [
+      {
+        "name": "Cold brew",
+        "quantity": "1",
+        "unit_price": "4.75",
+        "line_total": "4.75"
+      }
+    ],
+    "subtotal": "4.75",
+    "tax": null,
+    "total": "4.75"
+  },
+  {
+    "store": "Quillon Cafe",
+    "currency": "USD",
+    "date": "2026-05-23T09:00:00+00:00",
+    "items": [
+      {
+        "name": "Cold brew",
+        "quantity": "1",
+        "unit_price": "4.50",
+        "line_total": "4.50"
+      }
+    ],
+    "subtotal": "4.50",
+    "tax": null,
+    "total": "4.50"
+  }
+]

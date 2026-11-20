@@ -1,0 +1,28 @@
+{
+  "store": "Warung Kelindra",
+  "currency": "IDR",
+  "date": "2026-05-30T12:40:00+07:00",
+  "items": [
+    {
+      "name": "Nasi goreng",
+      "quantity": "2",
+      "unit_price": "25000",
+      "line_total": "50000"
+    },
+    {
+      "name": "Es teh",
+      "quantity": "2",
+      "unit_price": "5000",
+      "line_total": "10000"
+    },
+    {
+      "name": "Ayam bakar",
+      "quantity": "1",
+      "unit_price": "32000",
+      "line_total": "32000"
+    }
+  ],
+  "subtotal": "92000",
+  "tax": "9200",
+  "total": "101200"
+}

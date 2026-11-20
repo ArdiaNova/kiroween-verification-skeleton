@@ -1,0 +1,22 @@
+{
+  "store": "Toko Lumeria",
+  "currency": "IDR",
+  "date": "2019-08-17T10:00:00+07:00",
+  "items": [
+    {
+      "name": "Roti tawar",
+      "quantity": "2",
+      "unit_price": "15000",
+      "line_total": "30000"
+    },
+    {
+      "name": "Selai",
+      "quantity": "1",
+      "unit_price": "22000",
+      "line_total": "22000"
+    }
+  ],
+  "subtotal": "52000",
+  "tax": "5200",
+  "total": "57200"
+}

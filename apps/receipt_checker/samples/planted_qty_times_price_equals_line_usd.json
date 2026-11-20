@@ -1,0 +1,28 @@
+{
+  "store": "Orlith Deli",
+  "currency": "USD",
+  "date": "2026-05-26T13:00:00+00:00",
+  "items": [
+    {
+      "name": "Sandwich",
+      "quantity": "2",
+      "unit_price": "6.50",
+      "line_total": "14.00"
+    },
+    {
+      "name": "Soup",
+      "quantity": "1",
+      "unit_price": "4.75",
+      "line_total": "4.75"
+    },
+    {
+      "name": "Iced tea",
+      "quantity": "2",
+      "unit_price": "2.25",
+      "line_total": "4.50"
+    }
+  ],
+  "subtotal": "23.25",
+  "tax": "1.86",
+  "total": "25.11"
+}
