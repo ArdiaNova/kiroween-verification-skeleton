@@ -36,8 +36,9 @@ NOW = datetime(2026, 3, 4, 12, 0, tzinfo=timezone.utc)
 CTX = RuleContext(now=NOW, history=[])
 FAST = settings(max_examples=60, deadline=None)
 
-BASE = {
+BASE = {  # an IDR receipt: whole rupiah
     "store": "Warung Makan Sari",
+    "currency": "IDR",
     "date": "2026-03-03T14:30:00+07:00",
     "items": [
         {"name": "Nasi goreng", "quantity": "2", "unit_price": "25000", "line_total": "50000"},
@@ -73,11 +74,11 @@ def history(*records: Record, now: datetime = NOW) -> RuleContext:
     return RuleContext(now=now, history=list(records))
 
 
-def price_history(*prices: str, name: str = "Es teh") -> list[Record]:
+def price_history(*prices: str, name: str = "Es teh", currency: str = "IDR", id_prefix: str = "p") -> list[Record]:
     """One earlier receipt per price, each on its own day so none is a duplicate."""
     return [
-        record(make(items=[item(name, "1", p, p)], subtotal=p, tax=None, total=p,
-                    date=f"2026-02-{10 + n:02d}T10:00:00+07:00"), id=f"p{n}")
+        record(make(currency=currency, items=[item(name, "1", p, p)], subtotal=p, tax=None, total=p,
+                    date=f"2026-02-{10 + n:02d}T10:00:00+07:00"), id=f"{id_prefix}{n}")
         for n, p in enumerate(prices)
     ]
 
@@ -148,8 +149,8 @@ def test_rule_source_is_pure() -> None:
 def test_line_sum_triggers_when_the_lines_do_not_add_up_to_the_subtotal() -> None:
     (finding,) = line_sum_matches_subtotal(make(subtotal="56000"), CTX)
     assert finding.rule_id == "line_sum_matches_subtotal" and finding.severity is Severity.error
-    assert finding.evidence == {"line_total_sum": "55000", "subtotal": "56000", "difference": "1000",
-                                "item_count": 2, "tolerance": "0"}
+    assert finding.evidence == {"currency": "IDR", "line_total_sum": "55000", "subtotal": "56000",
+                                "difference": "1000", "item_count": 2, "tolerance": "0"}
     assert "55000" in finding.message and "56000" in finding.message
 
 
@@ -217,8 +218,9 @@ def test_line_sum_property_flags_exactly_the_non_zero_differences(lines: list[in
 def test_subtotal_plus_tax_triggers_when_the_total_is_wrong() -> None:
     (finding,) = subtotal_plus_tax_equals_total(make(total="61000"), CTX)
     assert finding.rule_id == "subtotal_plus_tax_equals_total" and finding.severity is Severity.error
-    assert finding.evidence == {"subtotal": "55000", "tax": "5500", "expected_total": "60500",
-                                "total": "61000", "difference": "500", "tolerance": "0"}
+    assert finding.evidence == {"currency": "IDR", "subtotal": "55000", "tax": "5500",
+                                "expected_total": "60500", "total": "61000", "difference": "500",
+                                "tolerance": "0"}
 
 
 def test_subtotal_plus_tax_does_not_trigger_when_the_total_is_right() -> None:
@@ -272,8 +274,9 @@ def test_qty_times_price_triggers_for_each_wrong_line() -> None:
     findings = qty_times_price_equals_line(make(items=items), CTX)
     assert [f.evidence["item"] for f in findings] == ["B", "C"]
     assert findings[0].rule_id == "qty_times_price_equals_line" and findings[0].severity is Severity.error
-    assert findings[0].evidence == {"item_index": 1, "item": "B", "quantity": "3", "unit_price": "1000",
-                                    "expected_line_total": "3000", "line_total": "3500", "tolerance": "0"}
+    assert findings[0].evidence == {"currency": "IDR", "item_index": 1, "item": "B", "quantity": "3",
+                                    "unit_price": "1000", "expected_line_total": "3000",
+                                    "line_total": "3500", "tolerance": "0"}
 
 
 def test_qty_times_price_does_not_trigger_when_every_line_is_right() -> None:
@@ -327,8 +330,8 @@ def test_possible_duplicate_triggers_for_same_store_total_and_date() -> None:
     earlier = make(store="  WARUNG makan sari ", date="2026-03-03T09:00:00+07:00")
     (finding,) = possible_duplicate(make(), history(record(earlier, id="old-1")))
     assert finding.rule_id == "possible_duplicate" and finding.severity is Severity.warning
-    assert finding.evidence == {"store": "Warung Makan Sari", "total": "60500", "date": "2026-03-03",
-                                "matching_record_ids": ["old-1"]}
+    assert finding.evidence == {"store": "Warung Makan Sari", "currency": "IDR", "total": "60500",
+                                "date": "2026-03-03", "matching_record_ids": ["old-1"]}
 
 
 def test_possible_duplicate_lists_every_matching_record() -> None:
@@ -415,15 +418,16 @@ def test_possible_duplicate_property(store, same_store, padding, total, total_de
 # ---- unusual_price --------------------------------------------------------------------
 
 
-def priced(price: str, name: str = "Es teh") -> ReceiptClaims:
-    return make(items=[item(name, "1", price, price)], subtotal=price, tax=None, total=price)
+def priced(price: str, name: str = "Es teh", currency: str = "IDR") -> ReceiptClaims:
+    return make(currency=currency, items=[item(name, "1", price, price)], subtotal=price, tax=None, total=price)
 
 
 def test_unusual_price_triggers_for_a_price_above_twice_the_median() -> None:
     (finding,) = unusual_price(priced("10001"), history(*price_history("5000", "5000", "5000")))
     assert finding.rule_id == "unusual_price" and finding.severity is Severity.warning
-    assert finding.evidence == {"item_index": 0, "item": "Es teh", "unit_price": "10001", "median_price": "5000",
-                                "earlier_price_count": 3, "direction": "higher", "high_ratio": "2", "low_ratio": "0.5"}
+    assert finding.evidence == {"currency": "IDR", "item_index": 0, "item": "Es teh", "unit_price": "10001",
+                                "median_price": "5000", "earlier_price_count": 3, "direction": "higher",
+                                "high_ratio": "2", "low_ratio": "0.5"}
     assert "unusually higher" in finding.message
 
 
@@ -629,3 +633,237 @@ def test_pipeline_survives_a_bad_record_in_the_history() -> None:
     review = run(BASE, bad, record(make(), id="good"))
     assert ids(review) == ["possible_duplicate"]
     assert review.findings[0].evidence["matching_record_ids"] == ["good"]
+
+
+# ---- currencies: IDR rounds to whole rupiah, USD to the cent -----------------------------
+
+USD = {  # a correct USD receipt with cents: 12.49 + 12.49 = 24.98, plus 1.75 tax = 26.73
+    "store": "Corner Cafe",
+    "currency": "USD",
+    "date": "2026-03-03T10:00:00+00:00",
+    "items": [item("Latte", "1", "12.49", "12.49"), item("Mocha", "1", "12.49", "12.49")],
+    "subtotal": "24.98",
+    "tax": "1.75",
+    "total": "26.73",
+}
+
+
+def make_usd(**changes) -> ReceiptClaims:
+    return ReceiptClaims.model_validate({**USD, **changes})
+
+
+def strip_currency(saved: Record) -> Record:
+    """The same Record as an older one saved before the currency field existed."""
+    claims = {k: v for k, v in saved.claims.items() if k != "currency"}
+    return Record(**{**saved.model_dump(), "claims": claims})
+
+
+def test_minor_units_cover_exactly_the_currencies_the_schema_allows() -> None:
+    from typing import get_args
+
+    assert rules_module.MINOR_UNIT_DIGITS == {"IDR": 0, "USD": 2}
+    assert set(rules_module.MINOR_UNIT_DIGITS) == set(get_args(ReceiptClaims.model_fields["currency"].annotation))
+
+
+def test_a_correct_usd_receipt_with_cents_has_no_findings() -> None:
+    assert [f for rule in RULES for f in rule(make_usd(), CTX)] == []
+
+
+def test_usd_quantity_times_price_with_cents_is_exact() -> None:
+    claims = make_usd(items=[item("Latte", "2", "12.49", "24.98")], tax="0", total="24.98")
+    assert [f for rule in RULES for f in rule(claims, CTX)] == []
+
+
+@pytest.mark.parametrize("total,difference", [("26.74", "0.01"), ("26.72", "-0.01"), ("27.73", "1.00")])
+def test_a_usd_total_that_is_off_by_a_cent_or_more_is_flagged(total: str, difference: str) -> None:
+    (finding,) = subtotal_plus_tax_equals_total(make_usd(total=total), CTX)
+    assert finding.severity is Severity.error
+    assert finding.evidence == {"currency": "USD", "subtotal": "24.98", "tax": "1.75", "expected_total": "26.73",
+                                "total": total, "difference": difference, "tolerance": "0.00"}
+    assert "26.73 USD" in finding.message and f"{total} USD" in finding.message
+
+
+def test_a_usd_subtotal_off_by_one_cent_is_flagged() -> None:
+    (finding,) = line_sum_matches_subtotal(make_usd(subtotal="24.99"), CTX)
+    assert finding.evidence == {"currency": "USD", "line_total_sum": "24.98", "subtotal": "24.99",
+                                "difference": "0.01", "item_count": 2, "tolerance": "0.00"}
+
+
+def test_a_usd_line_total_off_by_one_cent_is_flagged() -> None:
+    (finding,) = qty_times_price_equals_line(make_usd(items=[item("Latte", "1", "12.49", "12.50")]), CTX)
+    assert finding.evidence["currency"] == "USD"
+    assert (finding.evidence["expected_line_total"], finding.evidence["line_total"]) == ("12.49", "12.50")
+
+
+def test_every_arithmetic_finding_names_the_currency() -> None:
+    for claims, expected in ((make_usd(subtotal="1", total="2", items=[item("x", "1", "5", "6")]), "USD"),
+                             (make(subtotal="1", total="2", items=[item("x", "1", "5", "6")]), "IDR")):
+        findings = [f for rule in RULES[:3] for f in rule(claims, CTX)]
+        assert len(findings) == 3 and {f.evidence["currency"] for f in findings} == {expected}
+
+
+def test_idr_still_rounds_to_whole_rupiah_and_usd_to_the_cent() -> None:
+    items = [item("x", "1", "100.0", "100.0")]
+    assert line_sum_matches_subtotal(make(currency="IDR", items=items, subtotal="100.4"), CTX) == []
+    (finding,) = line_sum_matches_subtotal(make(currency="USD", items=items, subtotal="100.4"), CTX)
+    assert finding.evidence["difference"] == "0.40"
+    assert line_sum_matches_subtotal(make(currency="IDR", items=items, subtotal="100.5"), CTX) != []  # 101
+
+
+@pytest.mark.parametrize(
+    "line_total,subtotal,mismatch",
+    [
+        ("10.005", "10.01", False),    # the half cent rounds up
+        ("10.005", "10.00", True),
+        ("10.004", "10.00", False),    # just below the half cent rounds down
+        ("10.004", "10.01", True),
+        ("-10.005", "-10.01", False),  # ties round away from zero for negatives too
+        ("0.005", "0.01", False),
+        ("0.004", "0.00", False),
+        ("12.4949", "12.49", False),
+        ("12.495", "12.50", False),
+    ],
+)
+def test_usd_rounds_half_up_at_the_half_cent(line_total: str, subtotal: str, mismatch: bool) -> None:
+    claims = make(currency="USD", items=[item("x", "1", line_total, line_total)], subtotal=subtotal)
+    assert bool(line_sum_matches_subtotal(claims, CTX)) == mismatch
+
+
+@pytest.mark.parametrize(
+    "quantity,unit_price,line_total,mismatch",
+    [("3", "3.335", "10.01", False), ("3", "3.335", "10.00", True),   # 10.005
+     ("0.5", "0.01", "0.01", False), ("0.5", "0.01", "0.00", True),   # 0.005
+     ("2", "1.115", "2.23", False), ("1", "1.005", "1.01", False), ("1", "1.004", "1.00", False)],
+)
+def test_usd_quantity_times_price_rounds_half_up_at_the_half_cent(quantity, unit_price, line_total, mismatch) -> None:
+    claims = make(currency="USD", items=[item("x", quantity, unit_price, line_total)])
+    assert bool(qty_times_price_equals_line(claims, CTX)) == mismatch
+
+
+@pytest.mark.parametrize("total,mismatch", [("10.02", False), ("10.01", True), ("10.03", True)])
+def test_usd_subtotal_plus_tax_rounds_each_amount_to_the_cent_first(total: str, mismatch: bool) -> None:
+    claims = make(currency="USD", subtotal="10.005", tax="0.005", total=total)  # 10.01 + 0.01
+    assert bool(subtotal_plus_tax_equals_total(claims, CTX)) == mismatch
+
+
+def test_the_tolerance_counts_minor_units_so_one_means_one_cent_for_usd(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert rules_module.TOLERANCE == Decimal("0")
+    assert subtotal_plus_tax_equals_total(make_usd(total="26.74"), CTX) != []
+    monkeypatch.setattr(rules_module, "TOLERANCE", Decimal("1"))
+    assert subtotal_plus_tax_equals_total(make_usd(total="26.74"), CTX) == []     # one cent allowed
+    assert subtotal_plus_tax_equals_total(make_usd(total="26.75"), CTX) != []     # two cents is not
+    assert subtotal_plus_tax_equals_total(make(total="60501"), CTX) == []         # one rupiah allowed
+    assert subtotal_plus_tax_equals_total(make(total="60502"), CTX) != []
+
+
+# ---- history never mixes currencies --------------------------------------------------
+
+
+def test_a_usd_receipt_never_matches_an_idr_history_record_with_the_same_store_and_total() -> None:
+    idr, usd = make(currency="IDR"), make(currency="USD")  # same store, total 60500, date
+    assert possible_duplicate(usd, history(record(idr))) == []
+    assert possible_duplicate(idr, history(record(usd))) == []
+    (finding,) = possible_duplicate(usd, history(record(usd, id="u"), record(idr, id="i")))
+    assert finding.evidence["matching_record_ids"] == ["u"] and finding.evidence["currency"] == "USD"
+
+
+def test_a_usd_duplicate_needs_the_same_amount_to_the_cent() -> None:
+    assert possible_duplicate(make_usd(), history(record(make_usd(), id="same"))) != []
+    assert possible_duplicate(make_usd(), history(record(make_usd(total="26.74")))) == []
+
+
+def test_unusual_price_ignores_history_in_the_other_currency() -> None:
+    idr_history = history(*price_history("5000", "5000", "5000", currency="IDR"))
+    assert unusual_price(priced("20000", currency="USD"), idr_history) == []
+    assert unusual_price(priced("20000", currency="IDR"), idr_history) != []
+    usd_history = history(*price_history("5.00", "5.00", "5.00", currency="USD"))
+    assert unusual_price(priced("20000", currency="IDR"), usd_history) == []
+    (finding,) = unusual_price(priced("20.00", currency="USD"), usd_history)
+    assert finding.evidence["currency"] == "USD" and finding.evidence["median_price"] == "5.00"
+    assert finding.evidence["unit_price"] == "20.00" and "20.00 USD" in finding.message
+
+
+def test_unusual_price_counts_only_same_currency_prices_towards_the_minimum() -> None:
+    mixed = history(*price_history("5.00", "5.00", currency="USD"),
+                    *price_history("5000", "5000", "5000", currency="IDR", id_prefix="r"))
+    assert unusual_price(priced("20.00", currency="USD"), mixed) == []   # only 2 USD prices
+    assert unusual_price(priced("20000", currency="IDR"), mixed) != []   # 3 IDR prices
+
+
+def test_usd_prices_are_compared_to_the_cent() -> None:
+    usd_history = history(*price_history("5.00", "5.00", "5.00", currency="USD"))
+    assert unusual_price(priced("10.00", currency="USD"), usd_history) == []     # exactly 2x
+    assert unusual_price(priced("10.004", currency="USD"), usd_history) == []    # rounds to 10.00
+    assert unusual_price(priced("10.005", currency="USD"), usd_history) != []    # rounds to 10.01
+    assert unusual_price(priced("2.50", currency="USD"), usd_history) == []      # exactly 0.5x
+    assert unusual_price(priced("2.49", currency="USD"), usd_history) != []
+
+
+def test_a_history_record_without_a_currency_is_read_as_usd() -> None:
+    old = strip_currency(record(make_usd(), id="old"))
+    assert "currency" not in old.claims
+    (finding,) = possible_duplicate(make_usd(), history(old))
+    assert finding.evidence["matching_record_ids"] == ["old"] and finding.evidence["currency"] == "USD"
+    assert possible_duplicate(make(currency="IDR", store="Corner Cafe", total="26.73"), history(old)) == []
+
+
+def test_unusual_price_reads_history_without_a_currency_as_usd() -> None:
+    old = [strip_currency(r) for r in price_history("5.00", "5.00", "5.00", currency="USD")]
+    assert all("currency" not in r.claims for r in old)
+    assert unusual_price(priced("20.00", currency="USD"), history(*old)) != []
+    assert unusual_price(priced("20.00", currency="IDR"), history(*old)) == []
+
+
+@FAST
+@given(cents=st.lists(st.integers(-10**9, 10**9), max_size=8))
+def test_a_usd_receipt_whose_items_sum_exactly_to_its_subtotal_never_gets_a_line_sum_finding(cents: list[int]) -> None:
+    def dollars(amount: int) -> str:
+        return str(Decimal(amount).scaleb(-2))
+
+    items = [item(f"i{n}", "1", dollars(c), dollars(c)) for n, c in enumerate(cents)]
+    claims = make(currency="USD", items=items, subtotal=dollars(sum(cents)))
+    assert line_sum_matches_subtotal(claims, CTX) == []
+
+
+@FAST
+@given(subtotal=st.integers(0, 10**10), tax=st.integers(0, 10**10), delta=st.integers(-1000, 1000))
+def test_usd_subtotal_plus_tax_flags_exactly_the_differences_of_a_cent_or_more(subtotal: int, tax: int, delta: int) -> None:
+    def dollars(amount: int) -> str:
+        return str(Decimal(amount).scaleb(-2))
+
+    claims = make(currency="USD", subtotal=dollars(subtotal), tax=dollars(tax), total=dollars(subtotal + tax + delta))
+    found = subtotal_plus_tax_equals_total(claims, CTX)
+    assert len(found) == (delta != 0)
+    if found:
+        assert found[0].evidence["difference"] == dollars(delta) and found[0].evidence["currency"] == "USD"
+
+
+# ---- end to end, both currencies -----------------------------------------------------
+
+
+def test_pipeline_a_correct_usd_receipt_is_clean() -> None:
+    review = run(USD)
+    assert review.findings == [] and review.claims["currency"] == "USD"
+
+
+def test_pipeline_a_usd_total_one_cent_off_is_flagged_with_its_currency() -> None:
+    review = run({**USD, "total": "26.74"})
+    assert ids(review) == ["subtotal_plus_tax_equals_total"]
+    assert review.findings[0].evidence["currency"] == "USD" and review.findings[0].evidence["difference"] == "0.01"
+
+
+def test_pipeline_the_currency_defaults_to_usd_when_the_model_leaves_it_out() -> None:
+    review = run({k: v for k, v in USD.items() if k != "currency"})
+    assert review.claims["currency"] == "USD" and review.findings == []
+
+
+def test_pipeline_an_idr_receipt_is_still_rounded_to_whole_rupiah() -> None:
+    payload = {**BASE, "subtotal": "55000.4", "tax": "5500.4", "total": "60500"}  # 55000 + 5500 = 60500
+    assert run(payload).findings == []
+    assert ids(run({**payload, "currency": "USD"})) == ["line_sum_matches_subtotal", "subtotal_plus_tax_equals_total"]
+
+
+def test_pipeline_a_usd_receipt_is_not_a_duplicate_of_an_idr_record_with_the_same_total() -> None:
+    saved = record(make(currency="IDR"), id="idr-1")
+    assert run({**BASE, "currency": "USD"}, saved).findings == []
+    assert ids(run({**BASE, "currency": "IDR"}, saved)) == ["possible_duplicate"]

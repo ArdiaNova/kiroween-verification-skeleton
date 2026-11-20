@@ -60,7 +60,7 @@ def test_pack_registers_under_the_folder_name() -> None:
     register(PACK)
     assert get("receipt_checker") is PACK
     assert PACK.name == Path(app_package.__file__).parent.name == "receipt_checker"
-    assert (PACK.schema, PACK.prompt_version) == (ReceiptClaims, "receipt-v1")
+    assert (PACK.schema, PACK.prompt_version) == (ReceiptClaims, "receipt-v2")
     assert len(PACK.rules) == 6  # the rules themselves are tested in test_rules.py
     assert PACK.post_verify is None and PACK.prompt.strip()
 
@@ -79,8 +79,17 @@ def test_theme_is_the_template_placeholder() -> None:
 
 def test_prompt_gives_the_instructions_the_schema_cannot() -> None:
     prompt = PACK.prompt
-    for needle in ("JSON only", "ISO 8601", "+07:00", "WIB", "No currency symbols", "thousand separators",
+    for needle in ("JSON only", "ISO 8601", "No currency symbols", "no thousands separators",
                    "Do not invent"):
+        assert needle in prompt, needle
+
+
+def test_prompt_explains_the_two_currencies_and_their_number_and_time_zone_rules() -> None:
+    prompt = PACK.prompt
+    for needle in ("Only IDR and USD are supported", '"Rp" or "IDR" means "IDR"', '"$" or "USD" means "USD"',
+                   'If the receipt shows no currency, use "USD"', "decimal separator is a dot",
+                   "groups digits in threes is a thousands separator, not a decimal",
+                   "+07:00 (Indonesia, WIB) for IDR receipts and +00:00 for USD receipts"):
         assert needle in prompt, needle
 
 
@@ -126,7 +135,7 @@ def test_validated_claims_survive_the_json_mode_round_trip_the_pipeline_uses() -
 
 
 def test_unknown_fields_are_rejected_at_both_levels() -> None:
-    assert rejected_fields({**VALID, "currency": "IDR"}) == ["currency"]
+    assert rejected_fields({**VALID, "payment_method": "cash"}) == ["payment_method"]
     assert rejected_fields({**VALID, "items": [{**ITEM, "sku": "A1"}]}) == ["items.0.sku"]
     with pytest.raises(ValidationError):
         ReceiptItem.model_validate({**ITEM, "extra": 1})
@@ -265,7 +274,7 @@ def test_extract_retries_a_float_answer_and_accepts_the_string_answer() -> None:
     assert len(client.calls) == 2
     assert "total: Give amounts and quantities as a string" in client.calls[1].prompt
     assert result.claims["total"] == "60500.50" and result.claims["tax"] == "5500.50"
-    assert (result.pack, result.prompt_version) == ("receipt_checker", "receipt-v1")
+    assert (result.pack, result.prompt_version) == ("receipt_checker", "receipt-v2")
     assert client.calls[0].json_schema == ReceiptClaims.model_json_schema()
 
 
@@ -275,3 +284,62 @@ def test_extract_gives_up_after_three_float_answers() -> None:
     with pytest.raises(StageError) as err:
         extract(PACK, client, text="struk")
     assert err.value.stage == "extract" and len(client.calls) == 3
+
+
+# ---- currency -------------------------------------------------------------------
+
+
+def test_currency_defaults_to_usd_when_it_is_missing() -> None:
+    assert "currency" not in VALID
+    claims = ReceiptClaims.model_validate(VALID)
+    assert claims.currency == "USD"
+    assert claims.model_dump(mode="json")["currency"] == "USD"  # the default is written out
+    assert ReceiptClaims.model_validate_json(json.dumps(VALID)).currency == "USD"
+
+
+@pytest.mark.parametrize("code", ["IDR", "USD"])
+def test_the_two_supported_currencies_are_accepted(code: str) -> None:
+    assert ReceiptClaims.model_validate({**VALID, "currency": code}).currency == code
+    assert ReceiptClaims.model_validate_json(json.dumps({**VALID, "currency": code})).currency == code
+
+
+@pytest.mark.parametrize(
+    "code", ["EUR", "GBP", "JPY", "usd", "idr", "Usd", "", " USD", "USD ", "US", "USDX", "Rp", "$", 840, 1.0, None, True]
+)
+def test_any_other_currency_is_rejected(code) -> None:
+    assert rejected_fields({**VALID, "currency": code}) == ["currency"]
+    with pytest.raises(ValidationError):
+        ReceiptClaims.model_validate_json(json.dumps({**VALID, "currency": code}))
+
+
+def test_the_currency_error_names_the_two_allowed_codes() -> None:
+    with pytest.raises(ValidationError) as err:
+        ReceiptClaims.model_validate({**VALID, "currency": "EUR"})
+    (error,) = err.value.errors()
+    assert error["type"] == "literal_error" and "'IDR' or 'USD'" in error["msg"]
+
+
+def test_the_json_schema_lists_only_idr_and_usd() -> None:
+    schema = ReceiptClaims.model_json_schema()
+    currency = schema["properties"]["currency"]
+    assert currency["enum"] == ["IDR", "USD"] and currency["type"] == "string"
+    assert currency["default"] == "USD"
+    assert currency["description"] == "ISO 4217 code printed on the receipt. Use USD if no currency is shown."
+    assert "currency" not in schema["required"]  # optional, with a default
+    assert "EUR" not in json.dumps(schema)
+
+
+def test_a_currency_extraction_goes_through_the_extract_stage_and_defaults_to_usd() -> None:
+    client = FakeLLMClient([json.dumps({**VALID, "currency": "IDR"}), json.dumps(VALID)])
+    first = extract(PACK, client, text="struk")
+    second = extract(PACK, FakeLLMClient([json.dumps(VALID)]), text="receipt")
+    assert (first.claims["currency"], second.claims["currency"]) == ("IDR", "USD")
+
+
+def test_an_unsupported_currency_is_never_repaired_and_ends_in_a_stage_error() -> None:
+    bad = json.dumps({**VALID, "currency": "EUR"})
+    client = FakeLLMClient([bad, bad, bad])
+    with pytest.raises(StageError, match="currency: Input should be 'IDR' or 'USD'") as err:
+        extract(PACK, client, text="receipt")
+    assert err.value.stage == "extract" and len(client.calls) == 3
+    assert "currency: Input should be 'IDR' or 'USD'" in client.calls[1].prompt

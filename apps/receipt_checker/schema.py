@@ -14,7 +14,7 @@ never sends a float.
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import AwareDatetime, BeforeValidator, Field
 from pydantic_core import PydanticCustomError
@@ -56,6 +56,10 @@ class ReceiptItem(Claim):
 
 class ReceiptClaims(Claim):
     store: str = Field(description="Store or merchant name as printed on the receipt.")
+    currency: Literal["IDR", "USD"] = Field(
+        default="USD",
+        description="ISO 4217 code printed on the receipt. Use USD if no currency is shown.",
+    )
     date: AwareDatetime = Field(
         description=(
             "Date and time of the purchase, ISO 8601 with a UTC offset, "

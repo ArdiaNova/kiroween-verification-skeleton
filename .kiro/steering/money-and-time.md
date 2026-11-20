@@ -10,7 +10,7 @@ fileMatchPattern: "**/rules.py"
 
 - Money is Decimal only, never float. Serialize as strings.
 
-- Quantize to the currency's minor unit before comparing (IDR: whole rupiah). Use ROUND_HALF_UP. Tolerance is explicit and defaults to zero.
+- Quantize to the currency's minor unit before comparing. The minor unit comes from the receipt's currency (IDR: 0 decimals, USD: 2 decimals). The default currency is USD. Use ROUND_HALF_UP. Tolerance is explicit and defaults to zero.
 
 - Time is timezone-aware, UTC in storage. Never use naive datetimes.
 
