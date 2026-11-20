@@ -6,6 +6,9 @@ visitor_id. A review that is missing, expired, or owned by someone else gives th
 same StageError("<stage>", "Review not found."), so a visitor cannot find out
 whether another visitor's review id exists. Nothing is written to the Record
 storage except by approve().
+
+start() passes an optional hint to the extract stage. The hint is not stored in
+the Review or the Record.
 """
 
 from __future__ import annotations
@@ -69,6 +72,7 @@ def start(
     text: str | None = None,
     image: bytes | None = None,
     audio: bytes | None = None,
+    hint: str | None = None,
     visitor_id: str,
 ) -> Review:
     if audio is not None:
@@ -77,7 +81,7 @@ def start(
         raise StageError("start", "A visitor id is required.")
     domain = _get_pack(pack, "start")
     ctx.limiter.check_and_record(visitor_id)
-    extraction = extract(domain, ctx.client, text=text, image=image, clock=ctx.clock)
+    extraction = extract(domain, ctx.client, text=text, image=image, clock=ctx.clock, hint=hint)
     findings = _verify(ctx, domain, extraction.claims, visitor_id)
     return ctx.sessions.create(
         pack=domain.name,

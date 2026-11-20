@@ -14,7 +14,7 @@ PACK = DomainPack(
     name="receipt_checker",  # same as the folder name, so the adapters can import it
     schema=ReceiptClaims,
     prompt=(_HERE / "prompt.md").read_text(encoding="utf-8"),
-    prompt_version="receipt-v3",
+    prompt_version="receipt-v4",
     rules=RULES,
     theme=ThemeTokens.model_validate_json((_HERE / "theme.json").read_text(encoding="utf-8")),
 )

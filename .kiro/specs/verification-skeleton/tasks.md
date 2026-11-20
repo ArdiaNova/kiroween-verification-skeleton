@@ -61,7 +61,7 @@ All tests are required. Every rule has an example test and a Hypothesis property
 ## Group 5: Verify stage and pipeline
 
 - [ ] 9. Implement the verify stage and pipeline functions
-  - Goal: the four functions adapters call, with ownership checks.
+  - Goal: the four functions adapters call, with ownership checks. `start()` accepts an optional `hint`, a short fixed line that goes into the extraction prompt and is not stored.
   - Files: `core/verify.py` (runs every rule with a RuleContext, then `post_verify` if present, and concatenates Findings), `core/pipeline.py` (`start`, `edit`, `approve`, `reject`, each taking `visitor_id`; `start` checks the rate limit, extracts, verifies, stores a pending Review with an owner; `edit` writes an AuditEntry and re-verifies; `approve` writes the Record and audit trail in one transaction; `reject` deletes the pending Review), `tests/test_verify.py`, `tests/test_pipeline.py`.
   - Requirements: 1.1, 1.3, 4.1, 4.4, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 6.1
   - Done when: tests with a fake client and a toy pack show stages run in order, a failing stage names itself in `StageError`, edit re-runs rules, reject saves nothing, nothing is saved without approve, history passed to rules contains only the same owner's Records, and a different `visitor_id` raises `StageError` on edit, approve, and reject.
@@ -95,7 +95,7 @@ All tests are required. Every rule has an example test and a Hypothesis property
 ## Group 7: Web adapter
 
 - [ ] 14. Implement the web API routes
-  - Goal: HTTP access to the four pipeline functions.
+  - Goal: HTTP access to the four pipeline functions. `start()` accepts an optional hint, and the web page sends a fixed currency hint from the IDR/USD buttons.
   - Files: `adapters/web/app.py` (`POST /{pack}/start`, `POST /review/{id}/edit`, `/approve`, `/reject`; `visitor_id` from client IP; a sample endpoint that calls `start` with bundled sample data; error mapping that names the stage), `adapters/web/tests/test_routes.py` (FastAPI TestClient with the fake LLM client).
   - Requirements: 7.3, 7.4, 1.3, 11.1
   - Done when: tests show the full start, edit, approve flow works, another visitor gets an error on a review id, and routes contain no pipeline logic.

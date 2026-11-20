@@ -83,13 +83,15 @@ class Storage(Protocol):
 Pipeline functions (the only surface adapters call):
 
 ```python
-start(pack: str, *, text=None, image=None, audio=None, visitor_id: str) -> Review
+start(pack: str, *, text=None, image=None, audio=None, hint=None, visitor_id: str) -> Review
 edit(review_id: str, changes: dict, *, visitor_id: str) -> Review     # re-runs verify
 approve(review_id: str, *, visitor_id: str) -> Record                # only path that writes
 reject(review_id: str, *, visitor_id: str) -> None                   # discards, saves nothing
 ```
 
 Each of these raises StageError if visitor_id does not equal review.owner.
+
+`hint` is an optional single line of at most 200 characters that is added to the end of the extraction prompt and is not stored. Adapters pass only fixed, adapter-written text as the hint, never raw user input.
 
 `register(pack)` checks that schema, prompt, rules, and theme are present, else raises `PackError("missing part: rules")`. Every stage failure raises `StageError(stage, message)` and stops the pipeline.
 

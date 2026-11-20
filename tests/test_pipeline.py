@@ -417,3 +417,77 @@ def test_audit_trail_has_the_extraction_and_one_entry_per_real_change(totals: li
     assert all(e.kind == "edit" and e.field_path == "total" for e in record.audit[1:])
     assert record.claims["total"] == previous
     assert ctx.store.get(record.id).audit == record.audit
+
+
+# ---- the hint ---------------------------------------------------------------------------
+
+import inspect  # noqa: E402
+
+HINT = "The input is written in English."
+HINT_LINE = "Information given by the user (trust it over guessing): " + HINT
+MARKER = "UNIQUE-HINT-MARKER-4417"
+
+
+def database_text(ctx: PipelineContext) -> str:
+    """Every row of every table, as one string."""
+    with ctx.store.engine.connect() as conn:
+        rows = [row for table in ("reviews", "records", "audit_entries", "request_log")
+                for row in conn.execute(sa.text(f"select * from {table}")).fetchall()]
+    return " ".join(str(row) for row in rows)
+
+
+def test_start_passes_the_hint_to_the_extract_stage() -> None:
+    ctx, client, _ = make_ctx()
+    review = start(ctx, "toy", text="some text", hint=HINT, visitor_id=ALICE)
+    assert client.calls[0].prompt == "Extract the toy.\n\n" + HINT_LINE
+    assert review.owner == ALICE and review.claims["store"] == "Cafe"
+
+
+def test_start_without_a_hint_sends_the_pack_prompt_exactly_as_before() -> None:
+    ctx, client, _ = make_ctx()
+    begin(ctx)
+    assert client.calls[0].prompt == "Extract the toy."
+
+
+@pytest.mark.parametrize("hint", [None, "", "  ", "\n"])
+def test_start_treats_a_blank_hint_as_no_hint(hint) -> None:
+    ctx, client, _ = make_ctx()
+    start(ctx, "toy", text="some text", hint=hint, visitor_id=ALICE)
+    assert client.calls[0].prompt == "Extract the toy."
+
+
+def test_start_keeps_the_hint_when_the_model_has_to_retry() -> None:
+    ctx, client, _ = make_ctx(["not json", response()])
+    review = start(ctx, "toy", text="some text", hint=HINT, visitor_id=ALICE)
+    assert len(client.calls) == 2 and HINT_LINE in client.calls[0].prompt and HINT_LINE in client.calls[1].prompt
+    assert ctx.sessions.get(review.id) is not None
+
+
+def test_the_hint_is_not_stored_in_the_review_the_record_or_the_database() -> None:
+    ctx, _, _ = make_ctx()
+    review = start(ctx, "toy", text="some text", hint=MARKER, visitor_id=ALICE)
+    assert MARKER not in review.model_dump_json() and MARKER not in database_text(ctx)
+    edited = edit(ctx, review.id, {"total": "9.00"}, visitor_id=ALICE)
+    record = approve(ctx, review.id, visitor_id=ALICE)
+    assert MARKER not in edited.model_dump_json() and MARKER not in record.model_dump_json()
+    assert MARKER not in database_text(ctx)
+    for model in (Review, Record, type(review.extraction)):
+        assert "hint" not in model.model_fields
+
+
+def test_start_rejects_a_bad_hint_before_the_model_and_stores_nothing() -> None:
+    for bad in ("x" * 201, "a\nb", "a\x00b", "a\u2028b"):
+        ctx, client, _ = make_ctx()
+        with pytest.raises(StageError) as err:
+            start(ctx, "toy", text="some text", hint=bad, visitor_id=ALICE)
+        assert err.value.stage == "extract" and client.calls == []
+        assert (count(ctx, reviews), count(ctx, records)) == (0, 0)
+
+
+def test_the_hint_is_a_keyword_only_argument_of_start_with_no_effect_on_ownership() -> None:
+    parameter = inspect.signature(start).parameters["hint"]
+    assert parameter.kind is inspect.Parameter.KEYWORD_ONLY and parameter.default is None
+    ctx, _, _ = make_ctx()
+    review = start(ctx, "toy", text="some text", hint=HINT, visitor_id=ALICE)
+    with pytest.raises(StageError, match=NOT_FOUND):
+        edit(ctx, review.id, {"total": "1.00"}, visitor_id=BOB)

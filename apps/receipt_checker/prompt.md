@@ -5,6 +5,7 @@ Copy what is printed. Do not invent, fix, or calculate values. If the printed nu
 Currency
 - Only IDR and USD are supported. Never convert an amount from one currency to another.
 - Read the currency from the receipt: "Rp" or "IDR" means "IDR", and "$" or "USD" means "USD". Put the code in the currency field.
+- If the user states the currency, use it. It is given at the end of these instructions as "Information given by the user".
 - If the receipt shows no currency, use "USD".
 - If the receipt is in another currency, write the ISO 4217 code that is printed (for example "EUR"). Do not replace it with IDR or USD.
 

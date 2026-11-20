@@ -61,7 +61,7 @@ def test_pack_registers_under_the_folder_name() -> None:
     register(PACK)
     assert get("receipt_checker") is PACK
     assert PACK.name == Path(app_package.__file__).parent.name == "receipt_checker"
-    assert (PACK.schema, PACK.prompt_version) == (ReceiptClaims, "receipt-v3")
+    assert (PACK.schema, PACK.prompt_version) == (ReceiptClaims, "receipt-v4")
     assert len(PACK.rules) == 6  # the rules themselves are tested in test_rules.py
     assert PACK.post_verify is None and PACK.prompt.strip()
 
@@ -275,7 +275,7 @@ def test_extract_retries_a_float_answer_and_accepts_the_string_answer() -> None:
     assert len(client.calls) == 2
     assert "total: Give amounts and quantities as a string" in client.calls[1].prompt
     assert result.claims["total"] == "60500.50" and result.claims["tax"] == "5500.50"
-    assert (result.pack, result.prompt_version) == ("receipt_checker", "receipt-v3")
+    assert (result.pack, result.prompt_version) == ("receipt_checker", "receipt-v4")
     assert client.calls[0].json_schema == ReceiptClaims.model_json_schema()
 
 
@@ -407,3 +407,37 @@ def test_the_prompt_explains_other_charges() -> None:
                    "These lines are never items", "use the printed amount. Never compute it",
                    "Do not add entries for the subtotal, tax, other charges, total"):
         assert needle in prompt, needle
+
+
+# ---- the user-stated currency hint -----------------------------------------------------
+
+HINT = "The receipt currency is IDR."
+HINT_LINE = "Information given by the user (trust it over guessing): " + HINT
+
+
+def test_the_prompt_tells_the_model_to_use_a_currency_the_user_states() -> None:
+    assert 'If the user states the currency, use it.' in PACK.prompt
+    assert '"Information given by the user"' in PACK.prompt
+    assert PACK.prompt_version == "receipt-v4"
+
+
+def test_a_currency_hint_is_added_to_the_end_of_the_receipt_prompt() -> None:
+    client = FakeLLMClient([json.dumps({**VALID, "currency": "IDR"})])
+    result = extract(PACK, client, text="struk", hint=HINT)
+    assert client.calls[0].prompt == PACK.prompt.rstrip() + "\n\n" + HINT_LINE
+    assert client.calls[0].prompt.startswith("You read a receipt.") and client.calls[0].prompt.endswith(HINT)
+    assert result.claims["currency"] == "IDR" and result.prompt_version == "receipt-v4"
+
+
+def test_without_a_hint_the_receipt_prompt_is_the_pack_prompt_exactly() -> None:
+    for hint in (None, "", "   ", "\n"):
+        client = FakeLLMClient([json.dumps(VALID)])
+        extract(PACK, client, text="struk", hint=hint)
+        assert client.calls[0].prompt == PACK.prompt
+
+
+def test_the_currency_hint_survives_a_retry_with_the_validation_note() -> None:
+    client = FakeLLMClient([json.dumps({**VALID, "total": 12.5}), json.dumps({**VALID, "currency": "IDR"})])
+    extract(PACK, client, text="struk", hint=HINT)
+    first, second = client.calls[0].prompt, client.calls[1].prompt
+    assert second.startswith(first) and HINT_LINE in second and "total: Give amounts" in second

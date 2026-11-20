@@ -190,3 +190,155 @@ def test_extract_module_is_generic_and_does_not_touch_storage() -> None:
         cwd=Path(core.extract.__file__).parents[1],
     )
     assert out.stdout.strip() == "[]"
+
+
+# ---- the hint: one short line the caller states as fact ----------------------------------
+
+import inspect  # noqa: E402
+
+from tests.fakes import Call  # noqa: E402
+
+HINT = "The input is written in English."
+LABEL = "Information given by the user (trust it over guessing):"
+HINT_LINE = f"{LABEL} {HINT}"
+
+
+def test_a_hint_goes_at_the_end_of_the_prompt_after_a_blank_line() -> None:
+    client = FakeLLMClient([VALID])
+    run(client, hint=HINT)
+    assert client.calls[0].prompt == "Extract the toy.\n\n" + HINT_LINE
+
+
+def test_a_prompt_that_already_ends_with_newlines_still_gets_exactly_one_blank_line() -> None:
+    pack = replace(TOY, prompt="Line one.\nLine two.\n\n")
+    client = FakeLLMClient([VALID])
+    extract(pack, client, text="x", clock=lambda: NOW, hint=HINT)
+    assert client.calls[0].prompt == "Line one.\nLine two.\n\n" + HINT_LINE
+
+
+@pytest.mark.parametrize("hint", ["IDR", "  padded  ", "Mata uang struk: rupiah.", "\u65e5\u672c\u8a9e\u306e\u30d2\u30f3\u30c8", "ok \U0001f642"])
+def test_a_short_plain_hint_is_added_with_its_spaces_stripped(hint: str) -> None:
+    client = FakeLLMClient([VALID])
+    run(client, hint=hint)
+    assert client.calls[0].prompt == f"Extract the toy.\n\n{LABEL} {hint.strip()}"
+
+
+def test_the_hint_does_not_change_the_input_or_the_schema_the_model_gets() -> None:
+    plain, hinted = FakeLLMClient([VALID]), FakeLLMClient([VALID])
+    run(plain, text=None, image=b"\x89PNG")
+    run(hinted, text=None, image=b"\x89PNG", hint=HINT)
+    a, b = plain.calls[0], hinted.calls[0]
+    assert (a.text, a.image, a.json_schema) == (b.text, b.image, b.json_schema) and a.prompt != b.prompt
+
+
+def test_the_retry_prompt_keeps_the_hint_on_every_retry() -> None:
+    client = FakeLLMClient(["not json", '{"store": "a"}', VALID])
+    run(client, hint=HINT)
+    first, second, third = (call.prompt for call in client.calls)
+    assert first == "Extract the toy.\n\n" + HINT_LINE
+    assert second.startswith(first + "\n\nYour previous answer was rejected by schema validation: (root): Invalid JSON")
+    assert third.startswith(first + "\n\nYour previous answer was rejected by schema validation: total: Field required")
+    assert HINT_LINE in second and HINT_LINE in third and second.count(HINT) == 1 and third.count(HINT) == 1
+
+
+def test_the_retry_prompt_without_a_hint_is_unchanged() -> None:
+    client = FakeLLMClient(["not json", VALID])
+    run(client)
+    assert client.calls[1].prompt.startswith("Extract the toy.\n\nYour previous answer was rejected")
+    assert LABEL not in client.calls[0].prompt + client.calls[1].prompt
+
+
+@pytest.mark.parametrize("hint", [None, "", " ", "   ", "\t", "\n", " \r\n ", "\u2003", "\n\n\n"])
+def test_a_missing_or_blank_hint_gives_the_same_call_as_no_hint(hint) -> None:
+    without, with_blank = FakeLLMClient([VALID]), FakeLLMClient([VALID])
+    run(without)
+    run(with_blank, hint=hint)
+    assert with_blank.calls[0].prompt.encode() == without.calls[0].prompt.encode() == b"Extract the toy."
+    assert with_blank.calls == without.calls
+
+
+TOO_LONG = "x" * 201
+BAD_HINTS = {
+    "too long": TOO_LONG,
+    "too long with spaces around": " " + "x" * 200,
+    "newline": "line one\nline two",
+    "trailing newline": "IDR\n",
+    "carriage return": "a\rb",
+    "tab": "a\tb",
+    "null byte": "a\x00b",
+    "escape": "a\x1bb",
+    "vertical tab": "a\x0bb",
+    "next line": "a\x85b",
+    "line separator": "a\u2028b",
+    "paragraph separator": "a\u2029b",
+    "zero width space": "a\u200bb",
+    "right to left override": "a\u202eb",
+    "delete": "a\x7fb",
+}
+
+
+@pytest.mark.parametrize("hint", list(BAD_HINTS.values()), ids=list(BAD_HINTS))
+def test_a_long_or_multiline_or_control_hint_raises_before_any_model_call(hint: str) -> None:
+    client = FakeLLMClient([VALID])
+    with pytest.raises(StageError) as err:
+        run(client, hint=hint)
+    assert err.value.stage == "extract"
+    assert client.calls == [] and client.remaining == 1  # the model was never asked
+    assert hint.strip() not in err.value.message  # the message never repeats the hint
+
+
+def test_the_error_messages_say_what_is_wrong() -> None:
+    with pytest.raises(StageError, match="too long. Use at most 200 characters"):
+        run(FakeLLMClient([VALID]), hint=TOO_LONG)
+    with pytest.raises(StageError, match="one line of plain text, with no control characters"):
+        run(FakeLLMClient([VALID]), hint="a\nb")
+
+
+def test_the_limit_is_200_characters_counted_on_the_hint_as_given() -> None:
+    assert core.extract.MAX_HINT_CHARS == 200
+    client = FakeLLMClient([VALID])
+    run(client, hint="x" * 200)
+    assert client.calls[0].prompt.endswith("x" * 200)
+    padded = FakeLLMClient([VALID])
+    run(padded, hint=" " + "x" * 198 + " ")  # 200 characters with spaces around
+    assert padded.calls[0].prompt == f"Extract the toy.\n\n{LABEL} " + "x" * 198  # the spaces are stripped
+
+
+def test_a_bad_hint_stops_before_the_model_even_when_the_input_is_fine_and_a_bad_input_is_still_reported() -> None:
+    with pytest.raises(StageError, match="No input"):
+        run(FakeLLMClient([VALID]), text=None, hint="x" * 500)  # the input is checked first
+
+
+def test_the_hint_is_a_keyword_only_argument_that_defaults_to_none() -> None:
+    parameter = inspect.signature(extract).parameters["hint"]
+    assert parameter.kind is inspect.Parameter.KEYWORD_ONLY and parameter.default is None
+
+
+@given(st.text(
+    alphabet=st.one_of(
+        st.characters(blacklist_categories=("Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp", "Zs")), st.just(" ")),
+    max_size=200,
+))
+def test_for_any_printable_single_line_hint_the_first_prompt_ends_with_the_stripped_hint(hint: str) -> None:
+    assert hint.isprintable() and len(hint) <= 200
+    client = FakeLLMClient([VALID])
+    run(client, hint=hint)
+    assert len(client.calls) == 1
+    prompt, stripped = client.calls[0].prompt, hint.strip()
+    if stripped:
+        assert prompt.endswith(stripped) and prompt == f"Extract the toy.\n\n{LABEL} {stripped}"
+    else:
+        assert prompt == "Extract the toy."  # a blank hint is no hint
+
+
+def test_the_call_record_for_a_hinted_call_has_the_same_shape_as_any_other() -> None:
+    client = FakeLLMClient([VALID])
+    run(client, hint=HINT)
+    assert isinstance(client.calls[0], Call) and client.calls[0].text == "some input"
+
+
+def test_the_core_sources_that_handle_the_hint_name_no_domain_word() -> None:
+    domain = re.compile(r"currenc|receipt|invoice|\bIDR\b|\bUSD\b|rupiah|dollar|\bcafe\b|necromancer", re.I)
+    for module in (core.extract, __import__("core.pipeline", fromlist=["x"])):
+        source = Path(module.__file__).read_text(encoding="utf-8")
+        assert not domain.search(source), module.__name__
