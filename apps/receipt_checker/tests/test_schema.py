@@ -60,7 +60,8 @@ def test_pack_registers_under_the_folder_name() -> None:
     register(PACK)
     assert get("receipt_checker") is PACK
     assert PACK.name == Path(app_package.__file__).parent.name == "receipt_checker"
-    assert (PACK.schema, PACK.prompt_version, PACK.rules) == (ReceiptClaims, "receipt-v1", [])
+    assert (PACK.schema, PACK.prompt_version) == (ReceiptClaims, "receipt-v1")
+    assert len(PACK.rules) == 6  # the rules themselves are tested in test_rules.py
     assert PACK.post_verify is None and PACK.prompt.strip()
 
 

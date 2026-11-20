@@ -3,6 +3,7 @@ importlib.import_module("apps.receipt_checker.pack") and register PACK."""
 
 from pathlib import Path
 
+from apps.receipt_checker.rules import RULES
 from apps.receipt_checker.schema import ReceiptClaims
 from core.models import ThemeTokens
 from core.pack import DomainPack
@@ -14,6 +15,6 @@ PACK = DomainPack(
     schema=ReceiptClaims,
     prompt=(_HERE / "prompt.md").read_text(encoding="utf-8"),
     prompt_version="receipt-v1",
-    rules=[],  # task 12 adds the rules
+    rules=RULES,
     theme=ThemeTokens.model_validate_json((_HERE / "theme.json").read_text(encoding="utf-8")),
 )
