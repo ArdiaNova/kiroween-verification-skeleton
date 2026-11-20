@@ -1,0 +1,29 @@
+{
+  "store": "Rumah Makan Selindra",
+  "currency": "IDR",
+  "date": "2026-05-31T19:20:00+07:00",
+  "items": [
+    {
+      "name": "Gurame bakar",
+      "quantity": "1",
+      "unit_price": "55000",
+      "line_total": "55000"
+    },
+    {
+      "name": "Cumi goreng",
+      "quantity": "1",
+      "unit_price": "30000",
+      "line_total": "30000"
+    },
+    {
+      "name": "Es kelapa muda",
+      "quantity": "3",
+      "unit_price": "5000",
+      "line_total": "15000"
+    }
+  ],
+  "subtotal": "100000",
+  "tax": "10500",
+  "other_charges": "5000",
+  "total": "115500"
+}

@@ -25,10 +25,10 @@ from apps.receipt_checker.rules import (
     unusual_price,
 )
 from apps.receipt_checker.schema import ReceiptClaims
-from core.models import Record, RuleContext, Severity
+from core.models import Finding, Record, RuleContext, Severity
 from core.pack import register
 from core.limits import Limits
-from core.pipeline import PipelineContext, start
+from core.pipeline import PipelineContext, edit, start
 from core.storage.sqlalchemy_store import SqlAlchemyStore
 from tests.fakes import FakeClock, FakeLLMClient
 
@@ -218,9 +218,10 @@ def test_line_sum_property_flags_exactly_the_non_zero_differences(lines: list[in
 def test_subtotal_plus_tax_triggers_when_the_total_is_wrong() -> None:
     (finding,) = subtotal_plus_tax_equals_total(make(total="61000"), CTX)
     assert finding.rule_id == "subtotal_plus_tax_equals_total" and finding.severity is Severity.error
-    assert finding.evidence == {"currency": "IDR", "subtotal": "55000", "tax": "5500",
+    assert finding.evidence == {"currency": "IDR", "subtotal": "55000", "tax": "5500", "other_charges": "0",
                                 "expected_total": "60500", "total": "61000", "difference": "500",
                                 "tolerance": "0"}
+    assert "other charges" not in finding.message  # null other_charges is not mentioned
 
 
 def test_subtotal_plus_tax_does_not_trigger_when_the_total_is_right() -> None:
@@ -678,8 +679,9 @@ def test_usd_quantity_times_price_with_cents_is_exact() -> None:
 def test_a_usd_total_that_is_off_by_a_cent_or_more_is_flagged(total: str, difference: str) -> None:
     (finding,) = subtotal_plus_tax_equals_total(make_usd(total=total), CTX)
     assert finding.severity is Severity.error
-    assert finding.evidence == {"currency": "USD", "subtotal": "24.98", "tax": "1.75", "expected_total": "26.73",
-                                "total": total, "difference": difference, "tolerance": "0.00"}
+    assert finding.evidence == {"currency": "USD", "subtotal": "24.98", "tax": "1.75", "other_charges": "0.00",
+                                "expected_total": "26.73", "total": total, "difference": difference,
+                                "tolerance": "0.00"}
     assert "26.73 USD" in finding.message and f"{total} USD" in finding.message
 
 
@@ -867,3 +869,165 @@ def test_pipeline_a_usd_receipt_is_not_a_duplicate_of_an_idr_record_with_the_sam
     saved = record(make(currency="IDR"), id="idr-1")
     assert run({**BASE, "currency": "USD"}, saved).findings == []
     assert ids(run({**BASE, "currency": "IDR"}, saved)) == ["possible_duplicate"]
+
+
+# ---- other_charges: service charge, discounts, and rounding -----------------------------
+
+
+def charged(subtotal: str, other: str | None, tax: str, total: str, **changes) -> ReceiptClaims:
+    """An IDR receipt with one item that adds up to the subtotal."""
+    items = [item("Menu", "1", subtotal, subtotal)]
+    return make(items=items, subtotal=subtotal, other_charges=other, tax=tax, total=total, **changes)
+
+
+def every_finding(claims: ReceiptClaims) -> list[Finding]:
+    return [f for rule in RULES for f in rule(claims, CTX)]
+
+
+def test_a_correct_idr_receipt_with_a_service_charge_and_tax_raises_no_finding() -> None:
+    assert every_finding(charged("100000", "5000", "10500", "115500")) == []
+
+
+@pytest.mark.parametrize(
+    "subtotal,other,tax,total",
+    [
+        ("100000", "-10000", "9000", "99000"),   # a discount
+        ("75000", "-250", "8250", "83000"),      # a rounding line down
+        ("75000", "50", "8250", "83300"),        # a rounding line up
+        ("100000", "3000", "10300", "113300"),   # service 5000 and discount -2000, already netted
+        ("100000", "0", "10000", "110000"),      # printed, but zero
+    ],
+)
+def test_correct_idr_receipts_with_a_discount_or_a_rounding_line_raise_no_finding(subtotal, other, tax, total) -> None:
+    assert every_finding(charged(subtotal, other, tax, total)) == []
+
+
+def test_a_correct_usd_receipt_with_a_negative_discount_in_cents_raises_no_finding() -> None:
+    claims = make(currency="USD", items=[item("Menu", "1", "50.00", "50.00")], subtotal="50.00",
+                  other_charges="-4.75", tax="3.62", total="48.87")
+    assert every_finding(claims) == []
+
+
+def test_a_wrong_total_with_other_charges_is_flagged_with_the_right_difference() -> None:
+    (finding,) = subtotal_plus_tax_equals_total(charged("100000", "5000", "10500", "115000"), CTX)
+    assert finding.rule_id == "subtotal_plus_tax_equals_total" and finding.severity is Severity.error
+    assert finding.evidence == {"currency": "IDR", "subtotal": "100000", "tax": "10500", "other_charges": "5000",
+                                "expected_total": "115500", "total": "115000", "difference": "-500",
+                                "tolerance": "0"}
+    assert "plus other charges 5000 IDR" in finding.message and "115500 IDR" in finding.message
+
+
+def test_a_wrong_usd_total_with_a_negative_discount_is_flagged_in_cents() -> None:
+    claims = make(currency="USD", items=[item("Menu", "1", "50.00", "50.00")], subtotal="50.00",
+                  other_charges="-4.75", tax="3.62", total="48.97")
+    (finding,) = subtotal_plus_tax_equals_total(claims, CTX)
+    assert finding.evidence["other_charges"] == "-4.75" and finding.evidence["expected_total"] == "48.87"
+    assert finding.evidence["difference"] == "0.10" and "plus other charges -4.75 USD" in finding.message
+
+
+def test_the_same_receipt_without_other_charges_is_flagged_so_the_field_matters() -> None:
+    (finding,) = subtotal_plus_tax_equals_total(charged("100000", None, "10500", "115500"), CTX)
+    assert finding.evidence["difference"] == "5000" and finding.evidence["other_charges"] == "0"
+    assert "other charges" not in finding.message
+
+
+def test_a_printed_zero_is_mentioned_but_a_null_is_not() -> None:
+    (zero,) = subtotal_plus_tax_equals_total(charged("100000", "0", "10500", "115500"), CTX)
+    assert "plus other charges 0 IDR" in zero.message and zero.evidence["other_charges"] == "0"
+
+
+def test_a_null_other_charges_behaves_exactly_as_before() -> None:
+    assert subtotal_plus_tax_equals_total(make(), CTX) == []
+    assert subtotal_plus_tax_equals_total(make(other_charges=None), CTX) == []
+    missing, null = make(total="61000"), make(total="61000", other_charges=None)
+    assert subtotal_plus_tax_equals_total(missing, CTX) == subtotal_plus_tax_equals_total(null, CTX) != []
+
+
+@pytest.mark.parametrize("changes", [{"tax": None}, {"subtotal": None}, {"tax": None, "subtotal": None}])
+def test_a_null_tax_or_subtotal_still_skips_the_rule_even_when_other_charges_is_set(changes) -> None:
+    assert subtotal_plus_tax_equals_total(make(other_charges="5000", total="1", **changes), CTX) == []
+
+
+@pytest.mark.parametrize(
+    "currency,other,total",
+    [("IDR", "0.5", "101"), ("IDR", "-0.5", "99"), ("IDR", "0.4", "100"), ("IDR", "-0.4", "100"),
+     ("USD", "0.005", "10.01"), ("USD", "-0.005", "9.99"), ("USD", "0.004", "10.00"), ("USD", "-0.004", "10.00")],
+)
+def test_other_charges_is_rounded_half_up_to_the_minor_unit_before_comparing(currency, other, total) -> None:
+    base = "10.00" if currency == "USD" else "100"
+    tax = "0.00" if currency == "USD" else "0"
+    claims = make(currency=currency, items=[item("x", "1", base, base)], subtotal=base, tax=tax,
+                  other_charges=other, total=total)
+    assert subtotal_plus_tax_equals_total(claims, CTX) == []
+
+
+def test_other_charges_is_not_part_of_the_line_sum_or_the_item_rules() -> None:
+    # a subtotal that already includes the service charge is a mismatch with the item lines
+    claims = make(items=[item("Menu", "1", "100000", "100000")], subtotal="105000", tax="10500",
+                  other_charges="5000", total="115500")
+    (finding,) = line_sum_matches_subtotal(claims, CTX)
+    assert finding.evidence["line_total_sum"] == "100000" and finding.evidence["difference"] == "5000"
+    assert qty_times_price_equals_line(claims, CTX) == []
+
+
+def test_the_rule_keeps_its_name_and_its_docstring_names_other_charges() -> None:
+    assert subtotal_plus_tax_equals_total.__name__ == "subtotal_plus_tax_equals_total"
+    assert "other_charges" in (subtotal_plus_tax_equals_total.__doc__ or "")
+    assert [rule.__name__ for rule in RULES] == NAMES
+
+
+def amount(minor_units: int, currency: str) -> str:
+    return str(minor_units) if currency == "IDR" else str(Decimal(minor_units).scaleb(-2))
+
+
+@FAST
+@given(
+    currency=st.sampled_from(["IDR", "USD"]),
+    subtotal=st.integers(0, 10**10),
+    tax=st.integers(0, 10**10),
+    other=st.integers(-10**9, 10**9),
+    other_printed=st.booleans(),
+    delta=st.sampled_from([0, 0, 1, -1, 100, -2500]),
+)
+def test_a_total_equal_to_subtotal_plus_tax_plus_other_charges_is_never_flagged(
+    currency: str, subtotal: int, tax: int, other: int, other_printed: bool, delta: int
+) -> None:
+    other = other if other_printed else 0  # a null other_charges counts as zero
+
+    def receipt(total: int) -> ReceiptClaims:
+        return make(currency=currency, items=[], subtotal=amount(subtotal, currency), tax=amount(tax, currency),
+                    other_charges=amount(other, currency) if other_printed else None, total=amount(total, currency))
+
+    expected = subtotal + tax + other
+    assert subtotal_plus_tax_equals_total(receipt(expected), CTX) == []
+    found = subtotal_plus_tax_equals_total(receipt(expected + delta), CTX)
+    assert len(found) == (delta != 0)
+    if found:
+        assert found[0].evidence["difference"] == amount(delta, currency)
+        assert found[0].evidence["other_charges"] == amount(other, currency)
+        assert ("other charges" in found[0].message) == other_printed
+
+
+def service_payload(total: str = "115500", other: str | None = "5000") -> dict:
+    items = [{"name": "Menu", "quantity": "1", "unit_price": "100000", "line_total": "100000"}]
+    return {**BASE, "items": items, "subtotal": "100000", "tax": "10500", "other_charges": other, "total": total}
+
+
+def test_pipeline_a_service_charge_receipt_is_clean_and_keeps_other_charges_as_a_string() -> None:
+    review = run(service_payload())
+    assert review.findings == [] and review.claims["other_charges"] == "5000"
+
+
+def test_pipeline_a_wrong_total_with_a_service_charge_is_flagged() -> None:
+    review = run(service_payload(total="115000"))
+    assert ids(review) == ["subtotal_plus_tax_equals_total"]
+    assert review.findings[0].evidence["difference"] == "-500"
+
+
+def test_pipeline_the_user_can_fix_a_missed_service_charge_by_editing_other_charges() -> None:
+    ctx = pipeline(service_payload(other=None))
+    review = start(ctx, "receipt_checker", text="struk", visitor_id="alice")
+    assert ids(review) == ["subtotal_plus_tax_equals_total"] and review.claims["other_charges"] is None
+    fixed = edit(ctx, review.id, {"other_charges": "5000"}, visitor_id="alice")
+    assert fixed.findings == [] and fixed.claims["other_charges"] == "5000"
+    assert [(e.field_path, e.old, e.new) for e in fixed.edits] == [("other_charges", None, "5000")]

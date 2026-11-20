@@ -35,6 +35,10 @@ class Receipt:
     subtotal: str | None
     tax: str | None
     total: str
+    # printed lines between subtotal and tax (service charge, discount, rounding): (label, signed amount).
+    # Their net is the other_charges claim. The claim is left out when there are none.
+    other_lines: tuple[tuple[str, str], ...] = ()
+    tax_label: str | None = None  # overrides the default tax label, e.g. "PB1"
 
 
 @dataclass(frozen=True)
@@ -62,6 +66,18 @@ NULL_TAX_IDR = Receipt(  # the receipt prints a subtotal but no tax line
     "Warung Selira", "IDR", "2026-05-24T11:45:00+07:00",
     (("Mie ayam", "2", "15000", "30000"), ("Es teh", "2", "4000", "8000")),
     "38000", None, "38000",
+)
+SERVICE_CHARGE_IDR = Receipt(  # 100000 + service 5000 + tax 10500 (10% of 105000) is 115500
+    "Rumah Makan Selindra", "IDR", "2026-05-31T19:20:00+07:00",
+    (("Gurame bakar", "1", "55000", "55000"), ("Cumi goreng", "1", "30000", "30000"),
+     ("Es kelapa muda", "3", "5000", "15000")),
+    "100000", "10500", "115500", other_lines=(("Service 5%", "5000"),), tax_label="PB1",
+)
+DISCOUNT_USD = Receipt(  # 50.00 - 4.75 discount + tax 3.62 (8% of 45.25) is 48.87
+    "Hollin Bakery", "USD", "2026-05-31T09:30:00+00:00",
+    (("Rye loaf", "2", "7.50", "15.00"), ("Berry tart", "4", "5.25", "21.00"),
+     ("Seed roll", "6", "1.50", "9.00"), ("Honey bun", "2", "2.50", "5.00")),
+    "50.00", "3.62", "48.87", other_lines=(("Member discount", "-4.75"),),
 )
 
 # ---- planted errors: each trips exactly one rule -----------------------------------
@@ -127,6 +143,8 @@ SAMPLES: tuple[Sample, ...] = (
     Sample("clean_usd", CLEAN_USD),
     Sample("clean_idr", CLEAN_IDR),
     Sample("null_tax_idr", NULL_TAX_IDR),
+    Sample("clean_idr_service_charge", SERVICE_CHARGE_IDR),
+    Sample("clean_usd_discount", DISCOUNT_USD),
     Sample("planted_line_sum_matches_subtotal_usd", LINE_SUM_USD, ("line_sum_matches_subtotal",)),
     Sample("planted_subtotal_plus_tax_equals_total_idr", SUBTOTAL_TAX_IDR, ("subtotal_plus_tax_equals_total",)),
     Sample("planted_qty_times_price_equals_line_usd", QTY_PRICE_USD, ("qty_times_price_equals_line",)),
@@ -150,6 +168,8 @@ SWAP_SEPARATORS = str.maketrans({",": ".", ".": ","})
 def printed_amount(currency: str, amount: str) -> str:
     """An amount the way the receipt prints it: Rp 1.250.000, $1,234.50, 1.234,50 EUR."""
     value = Decimal(amount)
+    if value < 0:
+        return "-" + printed_amount(currency, str(-value))
     if currency == "IDR":
         return "Rp " + f"{int(value):,}".replace(",", ".")
     if currency == "USD":
@@ -173,15 +193,21 @@ def render_text(receipt: Receipt) -> str:
         lines += [name, _row(f"  {quantity} x {printed_amount(cur, unit_price)}", printed_amount(cur, line_total))]
     lines.append(RULE_LINE)
     subtotal_label, tax_label = LABELS[cur]
-    for label, amount in ((subtotal_label, receipt.subtotal), (tax_label, receipt.tax)):
+    rows = [(subtotal_label, receipt.subtotal), *receipt.other_lines, (receipt.tax_label or tax_label, receipt.tax)]
+    for label, amount in rows:
         if amount is not None:
             lines.append(_row(label, printed_amount(cur, amount)))
     lines += [_row("TOTAL", printed_amount(cur, receipt.total)), "", "Thank you!"]
     return "\n".join(lines) + "\n"
 
 
+def net_other_charges(receipt: Receipt) -> str:
+    """The signed net of the printed service charge, discount and rounding lines."""
+    return str(sum((Decimal(amount) for _, amount in receipt.other_lines), Decimal(0)))
+
+
 def to_claims(receipt: Receipt) -> dict:
-    return {
+    claims = {
         "store": receipt.store,
         "currency": receipt.currency,
         "date": receipt.date,
@@ -191,8 +217,11 @@ def to_claims(receipt: Receipt) -> dict:
         ],
         "subtotal": receipt.subtotal,
         "tax": receipt.tax,
-        "total": receipt.total,
     }
+    if receipt.other_lines:  # older samples have no such lines, so their files stay as they were
+        claims["other_charges"] = net_other_charges(receipt)
+    claims["total"] = receipt.total
+    return claims
 
 
 def _json(data: object) -> str:

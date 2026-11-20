@@ -1,0 +1,18 @@
+HOLLIN BAKERY
+31 May 2026 09:30
+----------------------------------------
+Rye loaf
+  2 x $7.50                       $15.00
+Berry tart
+  4 x $5.25                       $21.00
+Seed roll
+  6 x $1.50                        $9.00
+Honey bun
+  2 x $2.50                        $5.00
+----------------------------------------
+Subtotal                          $50.00
+Member discount                   -$4.75
+Tax                                $3.62
+TOTAL                             $48.87
+
+Thank you!

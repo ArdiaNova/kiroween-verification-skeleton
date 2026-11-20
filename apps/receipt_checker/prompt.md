@@ -23,8 +23,14 @@ Date
 Fields
 - store: the store or merchant name.
 - currency: "IDR" or "USD", as described above.
-- items: one entry per printed product or service line, in the printed order. Do not add entries for the subtotal, tax, total, payment, or change.
+- items: one entry per printed product or service line, in the printed order. Do not add entries for the subtotal, tax, other charges, total, payment, or change.
 - quantity: use "1" if no quantity is printed.
 - unit_price and line_total: as printed for that line.
 - subtotal and tax: the printed values, or null if the receipt does not print them.
+- other_charges: the net of the printed lines that are not items, the subtotal, or tax. These are:
+  - a service charge (Indonesian: "service", "biaya layanan"), a positive number;
+  - discounts ("diskon", "potongan"), written as negative numbers;
+  - rounding lines ("pembulatan"), positive or negative.
+  Add them into one number. Example: a service charge of 5.000 and a discount of 2.000 give "3000". Do not include tax in it. Use null if the receipt prints none of these lines. These lines are never items.
+- If a service charge is printed as a percentage, use the printed amount. Never compute it.
 - total: the final amount to pay.

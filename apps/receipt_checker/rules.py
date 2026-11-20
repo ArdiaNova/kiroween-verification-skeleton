@@ -125,22 +125,29 @@ def line_sum_matches_subtotal(claims: ReceiptClaims, ctx: RuleContext) -> list[F
 
 
 def subtotal_plus_tax_equals_total(claims: ReceiptClaims, ctx: RuleContext) -> list[Finding]:
-    """Error if subtotal plus tax is not the total. Skipped if subtotal or tax is null."""
+    """Error if subtotal + tax + other_charges is not the total.
+
+    other_charges is the net of service charge, discounts and rounding. A null
+    other_charges counts as zero. Skipped if subtotal or tax is null.
+    """
     if claims.subtotal is None or claims.tax is None:
         return []
     cur = claims.currency
     subtotal, tax = _round(claims.subtotal, cur), _round(claims.tax, cur)
-    expected, total = _CTX.add(subtotal, tax), _round(claims.total, cur)
+    other = _round(Decimal(0) if claims.other_charges is None else claims.other_charges, cur)
+    expected = _CTX.add(_CTX.add(subtotal, tax), other)
+    total = _round(claims.total, cur)
     if not _differs(expected, total, cur):
         return []
-    message = (
-        f"The subtotal {_money(subtotal, cur)} plus the tax {_money(tax, cur)} is "
-        f"{_money(expected, cur)}, but the total is {_money(total, cur)}."
-    )
+    parts = f"The subtotal {_money(subtotal, cur)} plus the tax {_money(tax, cur)}"
+    if claims.other_charges is not None:
+        parts += f" plus other charges {_money(other, cur)}"
+    message = f"{parts} is {_money(expected, cur)}, but the total is {_money(total, cur)}."
     evidence = {
         "currency": cur,
         "subtotal": _text(subtotal),
         "tax": _text(tax),
+        "other_charges": _text(other),
         "expected_total": _text(expected),
         "total": _text(total),
         "difference": _text(_CTX.subtract(total, expected)),

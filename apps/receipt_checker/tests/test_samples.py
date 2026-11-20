@@ -180,7 +180,7 @@ def test_the_samples_cover_every_rule_and_both_currencies() -> None:
     assert all(len(s.expected_rules) == 1 for s in PLANTED)
     assert {s.receipt.currency for s in PLANTED} == {"IDR", "USD"}
     assert {s.receipt.currency for s in CLEAN} == {"IDR", "USD"}
-    assert names(CLEAN) == ["clean_usd", "clean_idr", "null_tax_idr"]
+    assert names(CLEAN) == ["clean_usd", "clean_idr", "null_tax_idr", "clean_idr_service_charge", "clean_usd_discount"]
     assert EUR.receipt.currency == "EUR" and EUR.name == "unsupported_currency_eur"
 
 
@@ -207,11 +207,12 @@ def test_amounts_are_strings_and_the_date_has_a_utc_offset_matching_the_prompt(s
     data = claims_of(sample)
     assert DATE_FORMAT.match(data["date"])
     assert data["date"].endswith("+07:00" if data["currency"] == "IDR" else "+00:00")
-    amounts = [data["total"], *(data[k] for k in ("subtotal", "tax") if data[k] is not None)]
+    amounts = [data["total"], *(data[k] for k in ("subtotal", "tax", "other_charges") if data.get(k) is not None)]
     for item in data["items"]:
         amounts += [item["quantity"], item["unit_price"], item["line_total"]]
     assert all(isinstance(a, str) and AMOUNT_FORMAT.match(a) for a in amounts)
-    assert list(data) == ["store", "currency", "date", "items", "subtotal", "tax", "total"]
+    keys = ["store", "currency", "date", "items", "subtotal", "tax", "other_charges", "total"]
+    assert list(data) == [k for k in keys if k != "other_charges" or "other_charges" in data]
 
 
 @pytest.mark.parametrize("sample", HISTORY, ids=names(HISTORY))
@@ -268,6 +269,9 @@ def test_printed_amounts_follow_each_currency_s_own_format() -> None:
     assert generate.printed_amount("IDR", "0") == "Rp 0"
     assert generate.printed_amount("USD", "1234.50") == "$1,234.50"
     assert generate.printed_amount("USD", "12.49") == "$12.49"
+    assert generate.printed_amount("USD", "-4.75") == "-$4.75"
+    assert generate.printed_amount("IDR", "-10000") == "-Rp 10.000"
+    assert generate.printed_amount("EUR", "-1.5") == "-1,50 \u20ac"
     assert generate.printed_amount("EUR", "1234.5") == "1.234,50 \u20ac"
     assert generate.printed_date("2026-05-30T10:15:00+00:00") == "30 May 2026 10:15"
 
@@ -482,3 +486,39 @@ def test_the_own_folder_has_a_readme_and_a_gitkeep() -> None:
     for needle in ("redacted", "names, card numbers, phone numbers, addresses, and loyalty IDs",
                    "Never commit a real customer's receipt"):
         assert needle in text, needle
+
+
+# ---- other_charges: the service-charge and discount samples ---------------------------
+
+OTHER_CHARGES = {"clean_idr_service_charge": "5000", "clean_usd_discount": "-4.75"}
+
+
+def test_the_service_charge_and_discount_samples_carry_the_net_in_other_charges() -> None:
+    for name, expected in OTHER_CHARGES.items():
+        data = json.loads(read(f"{name}.json"))
+        assert data["other_charges"] == expected
+        assert list(data)[list(data).index("tax") + 1] == "other_charges"  # right after tax
+        assert str(ReceiptClaims.model_validate(data).other_charges) == expected
+
+
+def test_the_earlier_samples_have_no_other_charges_key_so_their_files_did_not_change() -> None:
+    older = [s for s in ALL if s.name not in OTHER_CHARGES]
+    assert len(older) == 11
+    assert all("other_charges" not in claims_of(s) for s in older)
+    assert all(ReceiptClaims.model_validate(claims_of(s)).other_charges is None for s in older if not s.rejected)
+
+
+def test_the_text_prints_the_service_charge_and_the_discount_as_their_own_lines() -> None:
+    idr, usd = read("clean_idr_service_charge.txt"), read("clean_usd_discount.txt")
+    assert "Service 5%" in idr and "Rp 5.000" in idr and "PB1" in idr and "PPN" not in idr
+    assert "Member discount" in usd and "-$4.75" in usd and "\nTax" in usd
+    assert [s.splitlines()[-4].split()[0] for s in (idr, usd)] == ["PB1", "Tax"]  # tax comes after the extra line
+
+
+@pytest.mark.parametrize("name,difference", [("clean_idr_service_charge", "5000"), ("clean_usd_discount", "-4.75")])
+def test_without_other_charges_the_same_receipts_would_be_flagged(name: str, difference: str) -> None:
+    sample = next(s for s in ALL if s.name == name)
+    data = {k: v for k, v in claims_of(sample).items() if k != "other_charges"}
+    (finding,) = [f for rule in RULES for f in rule(ReceiptClaims.model_validate(data), RuleContext(now=NOW, history=[]))]
+    assert finding.rule_id == "subtotal_plus_tax_equals_total" and finding.evidence["difference"] == difference
+    assert run_rules(sample) == []  # with the field, they are clean

@@ -1,0 +1,35 @@
+{
+  "store": "Hollin Bakery",
+  "currency": "USD",
+  "date": "2026-05-31T09:30:00+00:00",
+  "items": [
+    {
+      "name": "Rye loaf",
+      "quantity": "2",
+      "unit_price": "7.50",
+      "line_total": "15.00"
+    },
+    {
+      "name": "Berry tart",
+      "quantity": "4",
+      "unit_price": "5.25",
+      "line_total": "21.00"
+    },
+    {
+      "name": "Seed roll",
+      "quantity": "6",
+      "unit_price": "1.50",
+      "line_total": "9.00"
+    },
+    {
+      "name": "Honey bun",
+      "quantity": "2",
+      "unit_price": "2.50",
+      "line_total": "5.00"
+    }
+  ],
+  "subtotal": "50.00",
+  "tax": "3.62",
+  "other_charges": "-4.75",
+  "total": "48.87"
+}

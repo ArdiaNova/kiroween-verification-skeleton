@@ -117,8 +117,8 @@ Each app has one `theme.json`: `{ mode: {plain, halloween}: { colors, fonts }, m
 ## How the two apps plug in
 
 **Receipt Checker** (`apps/receipt_checker`)
-- Schema: store, currency (IDR or USD, default USD), date, items[name, quantity, unit_price, line_total], subtotal, tax, total (all money `Decimal`).
-- Rules in `rules.py`: `line_sum_matches_subtotal`, `subtotal_plus_tax_equals_total`, `qty_times_price_equals_line`, `possible_duplicate` (uses `ctx.history`), `unusual_price` (history median per item name), `implausible_date`. Amounts are rounded to the currency's minor unit (IDR 0 decimals, USD 2) with ROUND_HALF_UP before they are compared.
+- Schema: store, currency (IDR or USD, default USD), date, items[name, quantity, unit_price, line_total], subtotal, tax, other_charges (optional, signed: service charge, discounts, rounding), total (all money `Decimal`).
+- Rules in `rules.py`: `line_sum_matches_subtotal`, `subtotal_plus_tax_equals_total` (subtotal + tax + `other_charges`, null counts as zero), `qty_times_price_equals_line`, `possible_duplicate` (uses `ctx.history`), `unusual_price` (history median per item name), `implausible_date`. Amounts are rounded to the currency's minor unit (IDR 0 decimals, USD 2) with ROUND_HALF_UP before they are compared.
 - Only IDR and USD are accepted. Any other currency fails schema validation, so the extract stage retries and then raises `StageError("extract")`, and nothing is saved. History of a different currency is never mixed into the duplicate or unusual-price rules, and a history record with no currency counts as USD.
 
 **RepoNecromancer** (`apps/repo_necromancer`)

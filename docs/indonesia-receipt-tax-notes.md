@@ -30,10 +30,10 @@ The extra amount on a receipt can still differ, for two reasons:
 
 This section describes the current behavior of the app, not tax rules.
 
-- The receipt schema has `subtotal`, `tax` and `total`. It has no separate field for a service charge.
+- The receipt schema has `subtotal`, `tax` and `total`, and an optional `other_charges` field. `other_charges` is the net of the printed lines that are not items, subtotal or tax: service charge, discounts and rounding. It is null when the receipt prints none.
 
-- The rule `subtotal_plus_tax_equals_total` checks that subtotal plus tax equals the total.
+- The rule `subtotal_plus_tax_equals_total` checks that subtotal + tax + `other_charges` equals the total. A null `other_charges` counts as zero.
 
-- If a receipt prints no tax line, or the tax is included in the price, the extracted `tax` is null and that rule is skipped.
+- If a receipt prints no tax line, or the tax is included in the price, the extracted `tax` is null and that rule is skipped. A null tax still skips the rule even when `other_charges` is set.
 
-- Known limitation: on a receipt with a service charge, subtotal plus tax does not equal the total, so the rule reports an error even though the receipt is correct.
+- Remaining limitation: a receipt that prints a service charge but no separate tax line is skipped by the rule, because the tax is null. The total is not checked in that case.

@@ -32,6 +32,7 @@ MONEY_PATHS = [  # (where to put the bad value, how to build the payload)
     ("total", lambda v: {**VALID, "total": v}),
     ("subtotal", lambda v: {**VALID, "subtotal": v}),
     ("tax", lambda v: {**VALID, "tax": v}),
+    ("other_charges", lambda v: {**VALID, "other_charges": v}),
     ("items.0.quantity", lambda v: {**VALID, "items": [{**ITEM, "quantity": v}]}),
     ("items.0.unit_price", lambda v: {**VALID, "items": [{**ITEM, "unit_price": v}]}),
     ("items.0.line_total", lambda v: {**VALID, "items": [{**ITEM, "line_total": v}]}),
@@ -60,7 +61,7 @@ def test_pack_registers_under_the_folder_name() -> None:
     register(PACK)
     assert get("receipt_checker") is PACK
     assert PACK.name == Path(app_package.__file__).parent.name == "receipt_checker"
-    assert (PACK.schema, PACK.prompt_version) == (ReceiptClaims, "receipt-v2")
+    assert (PACK.schema, PACK.prompt_version) == (ReceiptClaims, "receipt-v3")
     assert len(PACK.rules) == 6  # the rules themselves are tested in test_rules.py
     assert PACK.post_verify is None and PACK.prompt.strip()
 
@@ -274,7 +275,7 @@ def test_extract_retries_a_float_answer_and_accepts_the_string_answer() -> None:
     assert len(client.calls) == 2
     assert "total: Give amounts and quantities as a string" in client.calls[1].prompt
     assert result.claims["total"] == "60500.50" and result.claims["tax"] == "5500.50"
-    assert (result.pack, result.prompt_version) == ("receipt_checker", "receipt-v2")
+    assert (result.pack, result.prompt_version) == ("receipt_checker", "receipt-v3")
     assert client.calls[0].json_schema == ReceiptClaims.model_json_schema()
 
 
@@ -343,3 +344,66 @@ def test_an_unsupported_currency_is_never_repaired_and_ends_in_a_stage_error() -
         extract(PACK, client, text="receipt")
     assert err.value.stage == "extract" and len(client.calls) == 3
     assert "currency: Input should be 'IDR' or 'USD'" in client.calls[1].prompt
+
+
+# ---- other_charges ----------------------------------------------------------------
+
+
+def test_an_old_record_without_other_charges_parses_with_none() -> None:
+    assert "other_charges" not in VALID
+    claims = ReceiptClaims.model_validate(VALID)
+    assert claims.other_charges is None
+    assert claims.model_dump(mode="json")["other_charges"] is None
+    assert ReceiptClaims.model_validate_json(json.dumps(VALID)).other_charges is None
+    stored = {k: v for k, v in claims.model_dump(mode="json").items() if k != "other_charges"}
+    assert ReceiptClaims.model_validate(stored) == claims  # a record saved before the field existed
+
+
+@pytest.mark.parametrize("value,expected", [("5000", "5000"), ("-2000", "-2000"), ("-4.75", "-4.75"),
+                                            ("0", "0"), (5000, "5000"), (-250, "-250"), (None, None)])
+def test_other_charges_is_signed_exact_and_may_be_null(value, expected) -> None:
+    claims = ReceiptClaims.model_validate({**VALID, "other_charges": value})
+    assert (None if claims.other_charges is None else str(claims.other_charges)) == expected
+    again = ReceiptClaims.model_validate_json(claims.model_dump_json())
+    assert again.other_charges == claims.other_charges
+
+
+def test_other_charges_sits_after_tax_and_before_total() -> None:
+    fields = list(ReceiptClaims.model_fields)
+    assert fields.index("tax") + 1 == fields.index("other_charges") == fields.index("total") - 1
+
+
+@pytest.mark.parametrize("bad", ["Rp 5.000", "5,000", "abc", "", "NaN", "Infinity", True, [], {}])
+def test_other_bad_values_for_other_charges_are_rejected(bad) -> None:
+    assert rejected_fields({**VALID, "other_charges": bad}) == ["other_charges"]
+
+
+def test_the_json_schema_describes_other_charges_as_an_optional_signed_string() -> None:
+    schema = ReceiptClaims.model_json_schema()
+    prop = schema["properties"]["other_charges"]
+    assert "other_charges" not in schema["required"]  # not required: old records still validate
+    assert {"type": "string"} in prop["anyOf"] and {"type": "null"} in prop["anyOf"]
+    assert prop["default"] is None
+    assert prop["description"] == (
+        "Net total of printed lines that are not items, subtotal or tax: service charge, discounts "
+        "and rounding, as a plain number string. Positive adds to the bill, negative reduces it. "
+        "null if the receipt prints none."
+    )
+
+
+def test_extract_retries_a_float_other_charges_and_keeps_the_string_answer() -> None:
+    bad = json.dumps({**VALID, "other_charges": 5000.5})
+    good = json.dumps({**VALID, "other_charges": "-2000"})
+    client = FakeLLMClient([bad, good])
+    result = extract(PACK, client, text="struk")
+    assert len(client.calls) == 2 and "other_charges: Give amounts" in client.calls[1].prompt
+    assert result.claims["other_charges"] == "-2000"
+
+
+def test_the_prompt_explains_other_charges() -> None:
+    prompt = PACK.prompt
+    for needle in ("other_charges", '"service", "biaya layanan"', '"diskon", "potongan"', "negative numbers",
+                   '"pembulatan"', "positive or negative", "Do not include tax in it", "Use null if the receipt prints none",
+                   "These lines are never items", "use the printed amount. Never compute it",
+                   "Do not add entries for the subtotal, tax, other charges, total"):
+        assert needle in prompt, needle

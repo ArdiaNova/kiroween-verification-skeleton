@@ -73,6 +73,14 @@ class ReceiptClaims(Claim):
     tax: OptionalExactDecimal = Field(
         description="Total tax, as a plain number string. null if the receipt does not print one."
     )
+    other_charges: OptionalExactDecimal = Field(
+        default=None,
+        description=(
+            "Net total of printed lines that are not items, subtotal or tax: service charge, discounts "
+            "and rounding, as a plain number string. Positive adds to the bill, negative reduces it. "
+            "null if the receipt prints none."
+        ),
+    )
     total: ExactDecimal = Field(
         description="Final amount to pay, as a plain number string. No currency symbol."
     )

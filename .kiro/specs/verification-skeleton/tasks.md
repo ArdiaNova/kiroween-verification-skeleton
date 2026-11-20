@@ -76,19 +76,19 @@ All tests are required. Every rule has an example test and a Hypothesis property
 
 - [ ] 11. Create the Receipt Checker schema, prompt, and pack
   - Goal: the receipt Domain Pack, without rules yet beyond an empty list.
-  - Files: `apps/receipt_checker/schema.py` (store, currency, date, items[name, quantity, unit_price, line_total], subtotal, tax, total; Decimal money; tz-aware date; `extra="forbid"`; field descriptions), `apps/receipt_checker/prompt.md`, `apps/receipt_checker/pack.py` (starts from the template), `tests/test_schema.py`.
+  - Files: `apps/receipt_checker/schema.py` (store, currency, date, items[name, quantity, unit_price, line_total], subtotal, tax, other_charges, total; Decimal money; tz-aware date; `extra="forbid"`; field descriptions), `apps/receipt_checker/prompt.md`, `apps/receipt_checker/pack.py` (starts from the template), `tests/test_schema.py`.
   - Requirements: 2.4, 9.1, 9.2, 3.1
   - Done when: the pack registers, a valid sample validates, unknown fields, float money, naive dates, and a currency other than IDR or USD are rejected, and a missing currency defaults to USD.
 
 - [ ] 12. Implement Receipt Checker rules and tests
   - Goal: the six deterministic rules.
-  - Files: `apps/receipt_checker/rules.py` (`line_sum_matches_subtotal`, `subtotal_plus_tax_equals_total`, `qty_times_price_equals_line`, `possible_duplicate`, `unusual_price`, `implausible_date`; pure; use `ctx.now` and `ctx.history`; amounts rounded to the currency's minor unit; Findings include evidence and currency), `apps/receipt_checker/tests/test_rules.py` (example tests and one Hypothesis property test per rule).
+  - Files: `apps/receipt_checker/rules.py` (`line_sum_matches_subtotal`, `subtotal_plus_tax_equals_total` (includes `other_charges`), `qty_times_price_equals_line`, `possible_duplicate`, `unusual_price`, `implausible_date`; pure; use `ctx.now` and `ctx.history`; amounts rounded to the currency's minor unit; Findings include evidence and currency), `apps/receipt_checker/tests/test_rules.py` (example tests and one Hypothesis property test per rule).
   - Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 9.2, 9.3
   - Done when: every rule has an example test and a Hypothesis test, all pass, no rule calls `datetime.now()` or does I/O, and rules never mix currencies in history checks.
 
 - [ ] 13. Create the sample generator and sample data
   - Goal: safe sample receipts for the demo button and for tests.
-  - Files: `apps/receipt_checker/samples/generate.py` (synthetic receipts with planted errors, one per rule; sample receipts must include both IDR and USD examples, and at least one planted error in each currency), `apps/receipt_checker/samples/` (generated JSON or text samples, a placeholder folder `cord/` with a few CORD photos and a `README`, a folder `own/` for redacted own receipts), `apps/receipt_checker/tests/test_samples.py`.
+  - Files: `apps/receipt_checker/samples/generate.py` (synthetic receipts with planted errors, one per rule; sample receipts must include both IDR and USD examples, and at least one planted error in each currency; samples include a service-charge case and a discount case), `apps/receipt_checker/samples/` (generated JSON or text samples, a placeholder folder `cord/` with a few CORD photos and a `README`, a folder `own/` for redacted own receipts), `apps/receipt_checker/tests/test_samples.py`.
   - Requirements: 9.4, 9.5, 9.6
   - Done when: running the script reproduces the samples, each planted error triggers its matching rule in a test, and no real customer receipts exist in the repo.
 
