@@ -186,7 +186,10 @@ def qty_times_price_equals_line(claims: ReceiptClaims, ctx: RuleContext) -> list
 # ---- history rules -------------------------------------------------------------
 
 
-def _receipt_key(claims: ReceiptClaims) -> tuple[str, str, Decimal, date]:
+def _receipt_key(claims: ReceiptClaims) -> tuple[str, str, Decimal, date] | None:
+    """Store, currency, total and printed date. None without a date: such a receipt cannot be matched."""
+    if claims.date is None:
+        return None
     cur = claims.currency
     return (_name_key(claims.store), cur, _round(claims.total, cur), claims.date.date())
 
@@ -194,6 +197,8 @@ def _receipt_key(claims: ReceiptClaims) -> tuple[str, str, Decimal, date]:
 def possible_duplicate(claims: ReceiptClaims, ctx: RuleContext) -> list[Finding]:
     """Warning if an earlier Record has the same store, currency, total, and printed date."""
     key = _receipt_key(claims)
+    if key is None:
+        return []
     matches = [record.id for record, past in _past_receipts(ctx) if _receipt_key(past) == key]
     if not matches:
         return []
@@ -266,7 +271,9 @@ def unusual_price(claims: ReceiptClaims, ctx: RuleContext) -> list[Finding]:
 
 
 def implausible_date(claims: ReceiptClaims, ctx: RuleContext) -> list[Finding]:
-    """Warning if the date is more than a day after ctx.now or more than five years before it."""
+    """Warning if the date is more than a day after ctx.now or more than five years before it. No date, no check."""
+    if claims.date is None:
+        return []
     latest, earliest = ctx.now + MAX_FUTURE, ctx.now - MAX_AGE
     if claims.date > latest:
         reason = "is in the future"

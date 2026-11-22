@@ -61,7 +61,7 @@ def test_pack_registers_under_the_folder_name() -> None:
     register(PACK)
     assert get("receipt_checker") is PACK
     assert PACK.name == Path(app_package.__file__).parent.name == "receipt_checker"
-    assert (PACK.schema, PACK.prompt_version) == (ReceiptClaims, "receipt-v4")
+    assert (PACK.schema, PACK.prompt_version) == (ReceiptClaims, "receipt-v6")
     assert len(PACK.rules) == 6  # the rules themselves are tested in test_rules.py
     assert PACK.post_verify is None and PACK.prompt.strip()
 
@@ -88,7 +88,8 @@ def test_prompt_gives_the_instructions_the_schema_cannot() -> None:
 def test_prompt_explains_the_two_currencies_and_their_number_and_time_zone_rules() -> None:
     prompt = PACK.prompt
     for needle in ("Only IDR and USD are supported", '"Rp" or "IDR" means "IDR"', '"$" or "USD" means "USD"',
-                   'If the receipt shows no currency, use "USD"', "decimal separator is a dot",
+                   'If the receipt shows no currency at all (no symbol, no code), use "USD"', "never guess a supported one",
+                   "decimal separator is a dot",
                    "groups digits in threes is a thousands separator, not a decimal",
                    "+07:00 (Indonesia, WIB) for IDR receipts and +00:00 for USD receipts"):
         assert needle in prompt, needle
@@ -233,7 +234,7 @@ def test_json_schema_is_generated_from_the_model_and_asks_for_strings() -> None:
     assert schema["additionalProperties"] is False
     assert set(schema["required"]) == set(VALID)  # nullable, but never omitted
     assert props["total"]["type"] == "string"
-    assert props["date"]["format"] == "date-time"
+    assert {"type": "string", "format": "date-time"} in props["date"]["anyOf"] and {"type": "null"} in props["date"]["anyOf"]
     assert {"type": "null"} in props["tax"]["anyOf"] and {"type": "string"} in props["tax"]["anyOf"]
     item = schema["$defs"]["ReceiptItem"]
     assert item["additionalProperties"] is False
@@ -275,7 +276,7 @@ def test_extract_retries_a_float_answer_and_accepts_the_string_answer() -> None:
     assert len(client.calls) == 2
     assert "total: Give amounts and quantities as a string" in client.calls[1].prompt
     assert result.claims["total"] == "60500.50" and result.claims["tax"] == "5500.50"
-    assert (result.pack, result.prompt_version) == ("receipt_checker", "receipt-v4")
+    assert (result.pack, result.prompt_version) == ("receipt_checker", "receipt-v6")
     assert client.calls[0].json_schema == ReceiptClaims.model_json_schema()
 
 
@@ -320,14 +321,16 @@ def test_the_currency_error_names_the_two_allowed_codes() -> None:
     assert error["type"] == "literal_error" and "'IDR' or 'USD'" in error["msg"]
 
 
-def test_the_json_schema_lists_only_idr_and_usd() -> None:
+def test_the_json_schema_lets_the_model_write_any_currency_code_while_validation_allows_only_idr_and_usd() -> None:
     schema = ReceiptClaims.model_json_schema()
     currency = schema["properties"]["currency"]
-    assert currency["enum"] == ["IDR", "USD"] and currency["type"] == "string"
+    # no enum: the model must be able to write EUR, so that the receipt is rejected and not relabeled as USD
+    assert "enum" not in currency and currency["type"] == "string"
     assert currency["default"] == "USD"
-    assert currency["description"] == "ISO 4217 code printed on the receipt. Use USD if no currency is shown."
+    assert currency["description"].startswith("ISO 4217 code printed on the receipt. Use USD if no currency is shown.")
+    assert "EUR" in currency["description"] and "rejected" in currency["description"]
     assert "currency" not in schema["required"]  # optional, with a default
-    assert "EUR" not in json.dumps(schema)
+    assert ReceiptClaims.model_validate({**VALID, "currency": "IDR"}).currency == "IDR"
 
 
 def test_a_currency_extraction_goes_through_the_extract_stage_and_defaults_to_usd() -> None:
@@ -418,7 +421,8 @@ HINT_LINE = "Information given by the user (trust it over guessing): " + HINT
 def test_the_prompt_tells_the_model_to_use_a_currency_the_user_states() -> None:
     assert 'If the user states the currency, use it.' in PACK.prompt
     assert '"Information given by the user"' in PACK.prompt
-    assert PACK.prompt_version == "receipt-v4"
+    assert "the printed one wins" in PACK.prompt and "Never relabel a receipt" in PACK.prompt
+    assert PACK.prompt_version == "receipt-v6"
 
 
 def test_a_currency_hint_is_added_to_the_end_of_the_receipt_prompt() -> None:
@@ -426,7 +430,7 @@ def test_a_currency_hint_is_added_to_the_end_of_the_receipt_prompt() -> None:
     result = extract(PACK, client, text="struk", hint=HINT)
     assert client.calls[0].prompt == PACK.prompt.rstrip() + "\n\n" + HINT_LINE
     assert client.calls[0].prompt.startswith("You read a receipt.") and client.calls[0].prompt.endswith(HINT)
-    assert result.claims["currency"] == "IDR" and result.prompt_version == "receipt-v4"
+    assert result.claims["currency"] == "IDR" and result.prompt_version == "receipt-v6"
 
 
 def test_without_a_hint_the_receipt_prompt_is_the_pack_prompt_exactly() -> None:
@@ -441,3 +445,30 @@ def test_the_currency_hint_survives_a_retry_with_the_validation_note() -> None:
     extract(PACK, client, text="struk", hint=HINT)
     first, second = client.calls[0].prompt, client.calls[1].prompt
     assert second.startswith(first) and HINT_LINE in second and "total: Give amounts" in second
+
+
+# ---- a receipt with no printed date -------------------------------------------------------------
+def test_a_null_date_is_accepted_but_the_key_is_still_required() -> None:
+    assert ReceiptClaims.model_validate({**VALID, "date": None}).date is None
+    without_key = {k: v for k, v in VALID.items() if k != "date"}
+    with pytest.raises(ValidationError):
+        ReceiptClaims.model_validate(without_key)
+
+
+def test_a_null_date_survives_a_json_round_trip() -> None:
+    claims = ReceiptClaims.model_validate({**VALID, "date": None})
+    again = ReceiptClaims.model_validate(claims.model_dump(mode="json"))
+    assert again.date is None and claims.model_dump(mode="json")["date"] is None
+
+
+def test_a_naive_date_is_still_rejected() -> None:
+    with pytest.raises(ValidationError):
+        ReceiptClaims.model_validate({**VALID, "date": "2026-03-04T14:30:00"})
+
+
+def test_the_prompt_tells_the_model_not_to_invent_a_date_a_store_or_an_included_tax() -> None:
+    text = PACK.prompt
+    assert "use null" in text and "Never guess a date" in text
+    assert 'Do not use the name written there as the store' in text and 'empty string ""' in text
+    assert "already included" in text and "Never copy an included tax" in text
+    assert "V.2026.9.2" in text

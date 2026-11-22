@@ -1,5 +1,6 @@
 import json
 import re
+from decimal import Decimal
 import subprocess
 import sys
 from datetime import date, datetime, timedelta, timezone
@@ -180,7 +181,10 @@ def test_the_samples_cover_every_rule_and_both_currencies() -> None:
     assert all(len(s.expected_rules) == 1 for s in PLANTED)
     assert {s.receipt.currency for s in PLANTED} == {"IDR", "USD"}
     assert {s.receipt.currency for s in CLEAN} == {"IDR", "USD"}
-    assert names(CLEAN) == ["clean_usd", "clean_idr", "null_tax_idr", "clean_idr_service_charge", "clean_usd_discount"]
+    assert names(CLEAN) == [
+        "clean_usd", "clean_idr", "null_tax_idr", "clean_idr_service_charge", "clean_usd_discount",
+        "no_date_idr", "included_tax_idr",
+    ]
     assert EUR.receipt.currency == "EUR" and EUR.name == "unsupported_currency_eur"
 
 
@@ -199,14 +203,17 @@ def test_the_usd_clean_sample_has_cents_and_the_null_tax_sample_has_no_tax_line(
 def test_every_expected_extraction_validates_against_the_schema(sample) -> None:
     claims = ReceiptClaims.model_validate_json(read(f"{sample.name}.json"))
     assert claims.currency in {"IDR", "USD"} and claims.currency == sample.receipt.currency
-    assert claims.date.tzinfo is not None
+    assert claims.date is None or claims.date.tzinfo is not None
 
 
 @pytest.mark.parametrize("sample", ALL, ids=names(ALL))
 def test_amounts_are_strings_and_the_date_has_a_utc_offset_matching_the_prompt(sample) -> None:
     data = claims_of(sample)
-    assert DATE_FORMAT.match(data["date"])
-    assert data["date"].endswith("+07:00" if data["currency"] == "IDR" else "+00:00")
+    if sample.receipt.date is None:
+        assert data["date"] is None
+    else:
+        assert DATE_FORMAT.match(data["date"])
+        assert data["date"].endswith("+07:00" if data["currency"] == "IDR" else "+00:00")
     amounts = [data["total"], *(data[k] for k in ("subtotal", "tax", "other_charges") if data.get(k) is not None)]
     for item in data["items"]:
         amounts += [item["quantity"], item["unit_price"], item["line_total"]]
@@ -240,6 +247,8 @@ def test_the_eur_output_is_rejected_by_the_schema_and_only_because_of_the_curren
 
 @pytest.mark.parametrize("sample", ALL, ids=names(ALL))
 def test_dates_are_fixed_and_the_plausible_ones_sit_just_before_the_test_clock(sample) -> None:
+    if sample.receipt.date is None:
+        return  # no printed date, so nothing to place on the clock
     moment = datetime.fromisoformat(claims_of(sample)["date"])
     if sample.name == "planted_implausible_date_future_usd":
         assert moment - NOW > timedelta(days=3650)
@@ -406,6 +415,7 @@ def sample_files() -> list[Path]:
     return sorted(
         p for p in SAMPLES_DIR.rglob("*")
         if p.is_file() and "__pycache__" not in p.parts and p.relative_to(SAMPLES_DIR).parts[0] not in {"cord", "own"}
+        and p.suffix != ".png"  # pictures are drawn from the sample text, which is scanned
     )
 
 
@@ -476,7 +486,7 @@ def test_the_scanner_never_flags_the_amounts_dates_and_times_the_samples_use(amo
 def test_the_cord_folder_has_a_readme_and_a_gitkeep() -> None:
     assert (SAMPLES_DIR / "cord" / ".gitkeep").is_file()
     text = read("cord/README.md")
-    for needle in ("CORD", "CC BY 4.0", "added manually", "attribution", "<link placeholder"):
+    for needle in ("CORD", "CC BY 4.0", "added manually", "attribution", "https://github.com/clovaai/cord"):
         assert needle in text, needle
 
 
@@ -490,7 +500,7 @@ def test_the_own_folder_has_a_readme_and_a_gitkeep() -> None:
 
 # ---- other_charges: the service-charge and discount samples ---------------------------
 
-OTHER_CHARGES = {"clean_idr_service_charge": "5000", "clean_usd_discount": "-4.75"}
+OTHER_CHARGES = {"clean_idr_service_charge": "5000", "clean_usd_discount": "-4.75", "included_tax_idr": "-9200"}
 
 
 def test_the_service_charge_and_discount_samples_carry_the_net_in_other_charges() -> None:
@@ -503,7 +513,7 @@ def test_the_service_charge_and_discount_samples_carry_the_net_in_other_charges(
 
 def test_the_earlier_samples_have_no_other_charges_key_so_their_files_did_not_change() -> None:
     older = [s for s in ALL if s.name not in OTHER_CHARGES]
-    assert len(older) == 11
+    assert len(older) == 12
     assert all("other_charges" not in claims_of(s) for s in older)
     assert all(ReceiptClaims.model_validate(claims_of(s)).other_charges is None for s in older if not s.rejected)
 
@@ -522,3 +532,30 @@ def test_without_other_charges_the_same_receipts_would_be_flagged(name: str, dif
     (finding,) = [f for rule in RULES for f in rule(ReceiptClaims.model_validate(data), RuleContext(now=NOW, history=[]))]
     assert finding.rule_id == "subtotal_plus_tax_equals_total" and finding.evidence["difference"] == difference
     assert run_rules(sample) == []  # with the field, they are clean
+
+
+# ---- the receipt without a date and the one with an included tax ---------------------------------
+def test_the_no_date_sample_prints_no_date_and_the_claim_is_null() -> None:
+    text = read("no_date_idr.txt")
+    assert not re.search(r"\d{4}", text.split("-----")[0]) and claims_of(next(s for s in ALL if s.name == "no_date_idr"))["date"] is None
+    assert ReceiptClaims.model_validate_json(read("no_date_idr.json")).date is None
+
+
+def test_the_included_tax_sample_prints_a_ppn_note_but_the_tax_claim_is_null() -> None:
+    text = read("included_tax_idr.txt")
+    assert "PPN 4.202 (termasuk)" in text and text.index("TOTAL") < text.index("PPN")
+    claims = ReceiptClaims.model_validate_json(read("included_tax_idr.json"))
+    assert claims.tax is None and claims.other_charges == Decimal("-9200") and claims.total == Decimal("42400")
+
+
+def test_the_sample_pictures_are_drawn_from_the_scanned_text_and_each_sample_has_one() -> None:
+    from apps.receipt_checker.samples.render_images import pictures
+
+    samples = generate.build_samples()
+    earlier = {"USD": 4, "IDR": 1, "EUR": 0}  # earlier receipts of the unusual-price and duplicate samples
+    for currency, history in earlier.items():
+        names = set(pictures(samples, currency))
+        own = {f"{s.name}.png" for s in samples if s.receipt.currency == currency}
+        assert own <= names and len(names - own) == history, currency
+        on_disk = {p.name for p in (SAMPLES_DIR / "images" / currency.lower()).glob("*.png")}
+        assert on_disk == names, currency

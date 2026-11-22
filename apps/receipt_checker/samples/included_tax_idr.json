@@ -1,0 +1,23 @@
+{
+  "store": "Minimart Kusuma",
+  "currency": "IDR",
+  "date": "2026-05-30T06:10:00+07:00",
+  "items": [
+    {
+      "name": "Susu UHT",
+      "quantity": "1",
+      "unit_price": "8700",
+      "line_total": "8700"
+    },
+    {
+      "name": "Kopi sachet",
+      "quantity": "1",
+      "unit_price": "42900",
+      "line_total": "42900"
+    }
+  ],
+  "subtotal": "51600",
+  "tax": null,
+  "other_charges": "-9200",
+  "total": "42400"
+}

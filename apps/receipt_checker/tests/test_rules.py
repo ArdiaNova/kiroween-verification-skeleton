@@ -1031,3 +1031,38 @@ def test_pipeline_the_user_can_fix_a_missed_service_charge_by_editing_other_char
     fixed = edit(ctx, review.id, {"other_charges": "5000"}, visitor_id="alice")
     assert fixed.findings == [] and fixed.claims["other_charges"] == "5000"
     assert [(e.field_path, e.old, e.new) for e in fixed.edits] == [("other_charges", None, "5000")]
+
+
+# ---- receipts with no printed date ---------------------------------------------------------------
+def test_a_receipt_without_a_date_never_triggers_the_date_rule() -> None:
+    assert implausible_date(make(date=None), CTX) == []
+
+
+def test_a_receipt_without_a_date_is_never_a_possible_duplicate_and_does_not_match_dated_history() -> None:
+    dated = make()
+    undated = make(date=None)
+    assert possible_duplicate(undated, RuleContext(now=NOW, history=[record(dated), record(undated, id="h2")])) == []
+    # a dated receipt is not matched against an earlier receipt that has no date either
+    assert possible_duplicate(dated, RuleContext(now=NOW, history=[record(undated)])) == []
+
+
+def test_a_dated_duplicate_is_still_found_next_to_undated_history() -> None:
+    dated = make()
+    history = [record(make(date=None), id="u1"), record(dated, id="d1")]
+    (finding,) = possible_duplicate(dated, RuleContext(now=NOW, history=history))
+    assert finding.evidence["matching_record_ids"] == ["d1"]
+
+
+def test_every_rule_runs_on_a_receipt_without_a_date() -> None:
+    claims = make(date=None)
+    for rule in RULES:
+        assert isinstance(rule(claims, CTX), list)
+
+
+@FAST
+@given(st.datetimes(min_value=datetime(2000, 1, 1), max_value=datetime(2100, 1, 1), timezones=st.just(timezone.utc)))
+def test_no_date_never_gives_a_date_or_duplicate_finding_whatever_the_history_dates_are(moment) -> None:
+    history = [record(make(date=moment.isoformat()), id="h")]
+    ctx = RuleContext(now=NOW, history=history)
+    undated = make(date=None)
+    assert implausible_date(undated, ctx) == [] and possible_duplicate(undated, ctx) == []

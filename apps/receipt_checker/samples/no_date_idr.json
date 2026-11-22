@@ -1,0 +1,22 @@
+{
+  "store": "Toko Sumber Jaya",
+  "currency": "IDR",
+  "date": null,
+  "items": [
+    {
+      "name": "Indomie goreng",
+      "quantity": "5",
+      "unit_price": "3500",
+      "line_total": "17500"
+    },
+    {
+      "name": "Teh celup",
+      "quantity": "2",
+      "unit_price": "12500",
+      "line_total": "25000"
+    }
+  ],
+  "subtotal": "42500",
+  "tax": null,
+  "total": "42500"
+}

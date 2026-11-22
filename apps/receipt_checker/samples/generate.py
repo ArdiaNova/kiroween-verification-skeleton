@@ -30,7 +30,7 @@ Item = tuple[str, str, str, str]  # name, quantity, unit price, line total
 class Receipt:
     store: str
     currency: str
-    date: str  # ISO 8601 with a UTC offset
+    date: str | None  # ISO 8601 with a UTC offset, or None when the receipt prints no date
     items: tuple[Item, ...]
     subtotal: str | None
     tax: str | None
@@ -39,6 +39,7 @@ class Receipt:
     # Their net is the other_charges claim. The claim is left out when there are none.
     other_lines: tuple[tuple[str, str], ...] = ()
     tax_label: str | None = None  # overrides the default tax label, e.g. "PB1"
+    note_lines: tuple[str, ...] = ()  # informational lines after the total, e.g. a tax already included
 
 
 @dataclass(frozen=True)
@@ -80,6 +81,17 @@ DISCOUNT_USD = Receipt(  # 50.00 - 4.75 discount + tax 3.62 (8% of 45.25) is 48.
     "50.00", "3.62", "48.87", other_lines=(("Member discount", "-4.75"),),
 )
 
+NO_DATE_IDR = Receipt(  # a receipt that prints no date: the date claim is null and no date rule can fire
+    "Toko Sumber Jaya", "IDR", None,
+    (("Indomie goreng", "5", "3500", "17500"), ("Teh celup", "2", "12500", "25000")),
+    "42500", None, "42500",
+)
+INCLUDED_TAX_IDR = Receipt(  # the printed PPN is already inside the prices, so the tax claim is null
+    "Minimart Kusuma", "IDR", "2026-05-30T06:10:00+07:00",
+    (("Susu UHT", "1", "8700", "8700"), ("Kopi sachet", "1", "42900", "42900")),
+    "51600", None, "42400", other_lines=(("Diskon", "-9200"),),
+    note_lines=("DPP 38.198   PPN 4.202 (termasuk)", "Tunai Rp 50.000", "Kembalian Rp 7.600"),
+)
 # ---- planted errors: each trips exactly one rule -----------------------------------
 
 LINE_SUM_USD = Receipt(  # the lines add up to 19.99, the printed subtotal is 21.99
@@ -145,6 +157,8 @@ SAMPLES: tuple[Sample, ...] = (
     Sample("null_tax_idr", NULL_TAX_IDR),
     Sample("clean_idr_service_charge", SERVICE_CHARGE_IDR),
     Sample("clean_usd_discount", DISCOUNT_USD),
+    Sample("no_date_idr", NO_DATE_IDR),
+    Sample("included_tax_idr", INCLUDED_TAX_IDR),
     Sample("planted_line_sum_matches_subtotal_usd", LINE_SUM_USD, ("line_sum_matches_subtotal",)),
     Sample("planted_subtotal_plus_tax_equals_total_idr", SUBTOTAL_TAX_IDR, ("subtotal_plus_tax_equals_total",)),
     Sample("planted_qty_times_price_equals_line_usd", QTY_PRICE_USD, ("qty_times_price_equals_line",)),
@@ -188,7 +202,10 @@ def _row(left: str, right: str) -> str:
 
 def render_text(receipt: Receipt) -> str:
     cur = receipt.currency
-    lines = [receipt.store.upper(), printed_date(receipt.date), RULE_LINE]
+    lines = [receipt.store.upper()]
+    if receipt.date is not None:
+        lines.append(printed_date(receipt.date))
+    lines.append(RULE_LINE)
     for name, quantity, unit_price, line_total in receipt.items:
         lines += [name, _row(f"  {quantity} x {printed_amount(cur, unit_price)}", printed_amount(cur, line_total))]
     lines.append(RULE_LINE)
@@ -197,7 +214,8 @@ def render_text(receipt: Receipt) -> str:
     for label, amount in rows:
         if amount is not None:
             lines.append(_row(label, printed_amount(cur, amount)))
-    lines += [_row("TOTAL", printed_amount(cur, receipt.total)), "", "Thank you!"]
+    lines.append(_row("TOTAL", printed_amount(cur, receipt.total)))
+    lines += [*receipt.note_lines, "", "Thank you!"]
     return "\n".join(lines) + "\n"
 
 

@@ -16,7 +16,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from pydantic import AwareDatetime, BeforeValidator, Field
+from pydantic import AwareDatetime, BeforeValidator, Field, WithJsonSchema
 from pydantic_core import PydanticCustomError
 
 from core.models import Claim
@@ -41,6 +41,10 @@ OptionalExactDecimal = Annotated[
 ]
 
 
+# Validation accepts only IDR and USD. The schema sent to the model says "any code" on purpose:
+# with an enum, a model that has to answer in the enum relabels a EUR receipt as USD, and the
+# unsupported currency is never rejected.
+Currency = Annotated[Literal["IDR", "USD"], WithJsonSchema({"type": "string"})]
 class ReceiptItem(Claim):
     name: str = Field(description="Item name as printed on the receipt.")
     quantity: ExactDecimal = Field(
@@ -56,14 +60,18 @@ class ReceiptItem(Claim):
 
 class ReceiptClaims(Claim):
     store: str = Field(description="Store or merchant name as printed on the receipt.")
-    currency: Literal["IDR", "USD"] = Field(
+    currency: Currency = Field(
         default="USD",
-        description="ISO 4217 code printed on the receipt. Use USD if no currency is shown.",
+        description=(
+            "ISO 4217 code printed on the receipt. Use USD if no currency is shown. "
+            "For any other currency write its code as printed, for example EUR: such a receipt is rejected, "
+            "and nothing is converted."
+        ),
     )
-    date: AwareDatetime = Field(
+    date: AwareDatetime | None = Field(
         description=(
             "Date and time of the purchase, ISO 8601 with a UTC offset, "
-            "for example 2026-03-04T14:30:00+07:00."
+            "for example 2026-03-04T14:30:00+07:00. null if the receipt prints no date. Never guess one."
         )
     )
     items: list[ReceiptItem] = Field(description="Purchased items, one entry per printed item line, in order.")
