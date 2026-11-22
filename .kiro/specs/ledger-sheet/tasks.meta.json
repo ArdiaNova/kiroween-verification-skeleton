@@ -1,0 +1,400 @@
+{
+  "pbtResults": {
+    "2.4 Write tests for the ledger export": {
+      "status": "passed",
+      "lastRunTimestamp": 1795332148091
+    },
+    "2.2 Write tests for the ledger view": {
+      "status": "passed",
+      "lastRunTimestamp": 1795332154261
+    },
+    "4.2 Write route and structure tests": {
+      "status": "passed",
+      "lastRunTimestamp": 1795332433714
+    }
+  },
+  "executionHistory": {
+    "1.1 Extend `rows.py` and expose `exact_sum`": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542249
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331548815
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331740010
+      }
+    ],
+    "1.2 Implement `ledger.py`": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542378
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331744382
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331857859
+      }
+    ],
+    "1.3 Write tests for the ledger layer": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542435
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331863772
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332037828
+      }
+    ],
+    "2.1 Add the ledger view models to `views.py`": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542471
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331864488
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332038587
+      }
+    ],
+    "2.2 Write tests for the ledger view": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542503
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332043892
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332163498
+      }
+    ],
+    "2.3 Add the ledger export to `export.py`": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542536
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331864910
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332038880
+      }
+    ],
+    "2.4 Write tests for the ledger export": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542571
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332044925
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332162768
+      }
+    ],
+    "3. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542602
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332168844
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332267337
+      }
+    ],
+    "4.1 Add `ledger_route` and the ledger export kind": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542635
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332272467
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332369125
+      }
+    ],
+    "4.2 Write route and structure tests": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542669
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332374154
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332479179
+      }
+    ],
+    "4.3 Write the end-to-end ledger test": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542702
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332374976
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332480352
+      }
+    ],
+    "5.1 Add the ledger section and style sheet": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542736
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332273309
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332369964
+      }
+    ],
+    "5.2 Implement `ledger.js`": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542771
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332375624
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332480905
+      }
+    ],
+    "5.3 Add the event hooks to `app.js` and the hash handling to `erp.js`": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542801
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332376416
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332481677
+      }
+    ],
+    "6.1 Serve the new files": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542849
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332486729
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332584690
+      }
+    ],
+    "6.2 Write static page tests and update existing page tests": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542880
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332591332
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332739117
+      }
+    ],
+    "6.3 Write the browser-script tests for `ledger.js`": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542912
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332591430
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332740188
+      }
+    ],
+    "6.4 Update the existing harnesses and test the hooks": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542944
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332591614
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332740955
+      }
+    ],
+    "7.1 Update the README and the tester checklist": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331542979
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332746766
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332795522
+      }
+    ],
+    "8. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795331543017
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332796202
+      },
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332891312
+      }
+    ],
+    "1. Pure ledger layer": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332037894
+      }
+    ],
+    "2. Views and export": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332163533
+      }
+    ],
+    "4. Ledger route": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332480402
+      }
+    ],
+    "5. Page files and hooks": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332481729
+      }
+    ],
+    "6. Serving and page tests": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332740995
+      }
+    ],
+    "7. Documentation": [
+      {
+        "executionId": "e193131c-02d9-4086-93f9-919db04f1584",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795332795582
+      }
+    ]
+  }
+}

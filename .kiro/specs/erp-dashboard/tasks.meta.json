@@ -1,0 +1,532 @@
+{
+  "pbtResults": {
+    "2.2 Write tests for product aggregation": {
+      "status": "passed",
+      "lastRunTimestamp": 1795327544500
+    },
+    "2.4 Write tests for chart geometry": {
+      "status": "passed",
+      "lastRunTimestamp": 1795327699365
+    },
+    "3.2 Write tests for the audit view": {
+      "status": "passed",
+      "lastRunTimestamp": 1795327706974
+    },
+    "4.2 Write tests for export": {
+      "status": "passed",
+      "lastRunTimestamp": 1795327709426
+    },
+    "5.2 Write tests for demo data": {
+      "status": "passed",
+      "lastRunTimestamp": 1795327751331
+    },
+    "2.6 Write tests for the view models": {
+      "status": "passed",
+      "lastRunTimestamp": 1795327938565
+    },
+    "8.3 Write route tests": {
+      "status": "passed",
+      "lastRunTimestamp": 1795328473989
+    }
+  },
+  "executionHistory": {
+    "1.1 Create the `erp` package with `rows.py`": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327204495
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327217662
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327316570
+      }
+    ],
+    "1.2 Write tests for the rows layer and shared Hypothesis strategies": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327204990
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327321280
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327424136
+      }
+    ],
+    "2.1 Implement product aggregation in `products.py`": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327205109
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327321851
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327424730
+      }
+    ],
+    "2.2 Write tests for product aggregation": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327205274
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327429535
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327585872
+      }
+    ],
+    "2.3 Implement `chart_geometry` in `products.py`": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327205522
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327429622
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327586640
+      }
+    ],
+    "2.4 Write tests for chart geometry": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327205723
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327592591
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327761375
+      }
+    ],
+    "2.5 Implement the view models in `views.py`": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327205907
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327593801
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327762682
+      }
+    ],
+    "2.6 Write tests for the view models": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327206085
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327767560
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327951397
+      }
+    ],
+    "3.1 Implement `audit.py`": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327206437
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327429802
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327587137
+      }
+    ],
+    "3.2 Write tests for the audit view": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327206708
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327594114
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327760130
+      }
+    ],
+    "4.1 Implement `export.py`": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327206918
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327430420
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327587906
+      }
+    ],
+    "4.2 Write tests for export": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327207109
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327594752
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327760655
+      }
+    ],
+    "5.1 Implement `demo.py`": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327207305
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327430832
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327588493
+      }
+    ],
+    "5.2 Write tests for demo data": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327207492
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327595131
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327761931
+      }
+    ],
+    "6. Checkpoint - Pure layer complete": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327207686
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327954647
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328030725
+      }
+    ],
+    "7.1 Create `adapters/web/static/erp.html`": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327207957
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328034042
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328116994
+      }
+    ],
+    "7.2 Create `adapters/web/static/erp.css`": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327208142
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328034870
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328117583
+      }
+    ],
+    "7.3 Create `adapters/web/static/erp.js`": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327208227
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328126084
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328193692
+      }
+    ],
+    "7.4 Link the receipt checker page to the dashboard": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327208446
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328126768
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328193041
+      }
+    ],
+    "8.1 Implement `adapters/web/erp.py`": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327208636
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328035691
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328116161
+      }
+    ],
+    "8.2 Register the page files and wire the routes into `create_app`": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327208829
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328198588
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328311121
+      }
+    ],
+    "8.3 Write route tests": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327209027
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328316426
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328578164
+      }
+    ],
+    "8.4 Write structure tests": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327209210
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328317134
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328578909
+      }
+    ],
+    "8.5 Write page tests and a script harness": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327209378
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328317768
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328579504
+      }
+    ],
+    "9.1 Write the integration test": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327209575
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328584436
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328632479
+      }
+    ],
+    "10. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327209770
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328636071
+      },
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328738702
+      }
+    ],
+    "1. Rows layer: product name normalization and record parsing": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327424194
+      }
+    ],
+    "3. Audit view": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327760295
+      }
+    ],
+    "4. Export": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327760825
+      }
+    ],
+    "5. Demo data": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327762096
+      }
+    ],
+    "2. Products, movement, chart and views": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795327951468
+      }
+    ],
+    "7. Page files": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328193753
+      }
+    ],
+    "8. HTTP routes and wiring": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328579556
+      }
+    ],
+    "9. End-to-end test with the real pipeline": [
+      {
+        "executionId": "a8be05fa-4f65-4ade-869c-95ecd76be604",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1795328632524
+      }
+    ]
+  }
+}

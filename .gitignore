@@ -9,3 +9,11 @@ build/
 dist/
 .env
 *.db
+
+# Devpost reference notes (copied from kiroween.devpost.com)
+docs/01_overview.md
+docs/02_resources.md
+docs/03_rules.md
+docs/04_updates.md
+docs/05_q&a.md
+docs/06_credits.md

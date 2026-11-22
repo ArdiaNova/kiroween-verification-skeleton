@@ -1,5 +1,151 @@
 # Verification Skeleton
 
-Extract, verify, approve: a small Python skeleton that turns unstructured input into structured claims, checks them with deterministic rules, and saves only what a human approves.
+Extract, verify, approve: a small, reusable Python skeleton that turns unstructured input (text, photos of receipts) into structured claims, checks them with deterministic rules, and saves only what a human approves.
 
-Work in progress. Setup instructions and "How to add a third Domain Pack" will be added in the documentation task.
+- The LLM only extracts. It never decides and never fixes values.
+- Pure rules produce Findings. A rule has no network, no model, no file access, and no clock.
+- A human approves before anything is stored.
+
+Built for the Kiroween hackathon. Specs, steering, and hooks are in `.kiro/`.
+
+## What is in the repo
+
+| Folder | What it is |
+|---|---|
+| `core/` | The generic pipeline: extract, verify, review session, storage, rate limits, model clients. No receipt or code logic. |
+| `apps/receipt_checker/` | App 1. Reads receipts (IDR and USD) and checks the numbers. The main demo. |
+| `apps/repo_necromancer/` | App 2. Reads a Python function and its description, turns the claims into Hypothesis tests, and runs them in a Docker sandbox. |
+| `packs/_template/` | A starter Domain Pack to copy for a new app. |
+| `adapters/web/` | FastAPI app and a mobile-first page. |
+| `adapters/telegram/` | Telegram bot (long polling). |
+| `docs/` | Domain notes, for example Indonesian receipt tax. |
+
+Flow: adapter, then `core.pipeline`, then LLM extract, then the pack's rules, then a review session, then storage on approve only. Each app plugs a Domain Pack (schema, prompt, rules, theme) into the Core. The apps import `core`. Nothing is copied.
+
+## Setup
+
+Needs Python 3.11 or newer.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/pytest -q
+```
+
+Docker is optional. Only RepoNecromancer needs it, and its Docker tests are skipped without it.
+
+## Settings
+
+All settings are environment variables. The app does not read a `.env` file by itself. If you keep your keys in a `.env` file (it is git-ignored), load it before you start a server:
+
+```bash
+set -a; source .env; set +a
+```
+
+Never commit a key.
+
+| Variable | Used by | Meaning | Default |
+|---|---|---|---|
+| `LLM_API_KEY` | web, Telegram | Gemini API key. Without it no model is configured and only the bundled samples run. | none |
+| `LLM_MODEL` | web, Telegram | Gemini model name. | `gemini-3.1-flash-lite` |
+| `LLM_FALLBACK_API_KEY` | web, Telegram | DeepSeek API key. Used as a backup for text input when Gemini fails (busy, rate limited, network). It does not read images. | none |
+| `LLM_FALLBACK_MODEL` | web, Telegram | DeepSeek model name. | `deepseek-flash` |
+| `DATABASE_URL` | all | SQLAlchemy URL. SQLite by default, PostgreSQL when set. | `sqlite:///data.db` |
+| `RATE_LIMIT_PER_VISITOR` | all | Requests per visitor per day. | `20` |
+| `RATE_LIMIT_PER_DAY` | all | Requests per day for the whole server. | `200` |
+| `ENABLED_PACKS` | web | Comma-separated allowlist of packs. Only these are imported. | `receipt_checker` |
+| `TRUSTED_PROXY_HEADER` | web | Header that holds the client address behind a proxy, for example `X-Forwarded-For`. The rightmost entry is used. Without it the connection address is the visitor id. | none |
+| `WEB_HOST` | web | Address to listen on. | `127.0.0.1` |
+| `WEB_PORT` | web | Port to listen on. | `8000` |
+| `TELEGRAM_TOKEN` | Telegram | Bot token from BotFather. | none |
+| `TELEGRAM_PACK` | Telegram | Pack the bot uses. | `receipt_checker` |
+| `AUDIO_TRANSCRIPTION` | Telegram | When `true` (and `LLM_API_KEY` is set), voice messages are turned into text with Gemini and then read like text. Off by default. OGG, WAV, MP3 and FLAC, up to 10 MB. | `false` |
+| `ALLOW_FREEFORM_CODE` | RepoNecromancer | When `true`, code a visitor submits may run in the Docker sandbox. When false, only the bundled sample functions run. | `false` |
+
+## Run
+
+### Web adapter
+
+```bash
+.venv/bin/python -m adapters.web
+```
+
+Open `http://127.0.0.1:8000`. `uvicorn` is a project dependency, so the install step above is enough.
+
+- Without `LLM_API_KEY` the server runs in sample-only mode: the "Try with a sample receipt" button works and "Read receipt" is switched off. The server starts with a message that says which mode it is in.
+- To enable both apps, set `ENABLED_PACKS=receipt_checker,repo_necromancer`. The page then shows a chooser.
+
+#### Ledger sheet
+
+Below the review window, the main page shows a ledger: a spreadsheet of approved receipts, one row per item, oldest first. It is read-only.
+
+- Rows appear only after you press Approve. Pending and rejected reviews add nothing. The new rows are highlighted, scrolled into view, and announced to screen readers.
+- Totals per currency (IDR and USD are never added together) and a per-product summary sit under the table. They update after every Approve and on page load.
+- "Load demo data" fills the sheet with demo receipts, so it works in samples-only mode. A banner marks demo data. "Show my receipts" switches back.
+- "Download CSV" exports the sheet (`/api/erp/export/ledger.csv`, or `.json`). Cells that start with a formula character are prefixed with `'`.
+- "Audit" on a receipt's first row opens that record in the ERP dashboard.
+- API: `GET /api/erp/ledger?source=real|demo` returns the lines, totals and products for the current visitor only.
+- The ledger is part of the Receipt Checker page. It stays hidden when another pack is selected.
+
+The earlier ERP dashboard is at `/erp`. It shows what a connected system would receive: the saved records, product and price summaries, stock movement, an audit trail per record, and exports. It is also read-only and shows the visitor's own records.
+
+### Telegram bot
+
+```bash
+TELEGRAM_TOKEN=... .venv/bin/python -m adapters.telegram.bot
+```
+
+Send a photo or text, or a voice message when `AUDIO_TRANSCRIPTION=true`. Press Approve or Reject on the result. To fix a value, reply to the result with lines such as `total = 42400`.
+
+### RepoNecromancer sandbox
+
+RepoNecromancer runs generated tests in a Docker container with no network, limited memory, CPU, processes and time, and a read-only filesystem. There is no fallback without Docker. Build the image once:
+
+```bash
+docker build -t repo-necromancer-sandbox:1 apps/repo_necromancer/sandbox
+```
+
+With `ALLOW_FREEFORM_CODE` unset, only the three sample functions in `apps/repo_necromancer/samples/` run. A passing test means only that no counterexample was found. It is not a proof.
+
+### Tests
+
+```bash
+.venv/bin/pytest -q                      # everything
+.venv/bin/pytest apps/receipt_checker -q # one app
+```
+
+Every rule has an example test and a Hypothesis property test. Core tests use a fake LLM client, so no test calls a real model.
+
+## Supported currencies
+
+Receipt Checker supports **IDR** and **USD**. The default is USD when a receipt shows no currency. A receipt in any other currency is rejected with a clear error, and amounts are never converted or relabeled. Rules round every amount to the currency's minor unit (IDR: 0 decimals, USD: 2) before comparing, and never compare records of different currencies.
+
+## Sample data
+
+- Synthetic receipts with planted errors: `apps/receipt_checker/samples/` (`python -m apps.receipt_checker.samples.generate` recreates them).
+- Photos from the open CORD dataset, with credit under CC BY 4.0: see `CREDITS.md`.
+- The author's own receipts, with private details hidden: `apps/receipt_checker/samples/own/`.
+- Planted-bug functions for RepoNecromancer: `apps/repo_necromancer/samples/`.
+
+The repository contains no real customer receipts.
+
+The public demo is meant to run the bundled samples only. It sets no model key, so it spends no model credits and cannot be used to run arbitrary input.
+
+## How to add a third Domain Pack
+
+A Domain Pack has four parts: a claims schema, an extraction prompt, rules, and a theme. You do not change `core/`.
+
+1. Copy `packs/_template/` to `apps/<your_app>/`. Add an empty `__init__.py` to the folder and to a `tests/` folder inside it.
+2. `schema.py`: subclass `core.models.Claim` (it forbids extra fields). Give every field a description. Use `Decimal` for money, never `float`, and timezone-aware datetimes for dates.
+3. `prompt.md`: tell the model to extract only and to answer with JSON that matches the schema.
+4. `rules.py`: write pure functions `(claims, ctx) -> list[Finding]`. Take the time from `ctx.now` and earlier records from `ctx.history`. Put them in a `RULES` list. For every rule, write an example test and a Hypothesis test in `apps/<your_app>/tests/`.
+5. `theme.json`: copy the template's colors and mascot paths and change what you want.
+6. `pack.py`: build a `DomainPack` and expose it as `PACK`. Its `name` must equal the folder name. Optional: `post_verify` for checks that need more than pure rules (RepoNecromancer uses it for its sandbox).
+7. Optional: `hints.py` with `build_hint(fields)` if the web page should send a fixed hint, and `samples/` with `<name>.txt` and `<name>.json` pairs for the sample button.
+8. Run it: `ENABLED_PACKS=<your_app> .venv/bin/python -m adapters.web`. For a page with its own labels, add a profile for the pack in `adapters/web/static/app.js`. A pack without one gets generic wording.
+
+Look at `apps/receipt_checker/` for a full example and at `apps/repo_necromancer/` for one with `post_verify`.
+
+## License and credits
+
+MIT. See `LICENSE`. Third-party data is credited in `CREDITS.md`.
