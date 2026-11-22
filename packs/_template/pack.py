@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from core.models import ThemeTokens
 from core.pack import DomainPack
+from core.theme import load_theme
 from packs._template.rules import RULES
 from packs._template.schema import TemplateClaims
 
@@ -15,5 +15,5 @@ PACK = DomainPack(
     prompt=(_HERE / "prompt.md").read_text(encoding="utf-8"),
     prompt_version="template-v1",
     rules=list(RULES),
-    theme=ThemeTokens.model_validate_json((_HERE / "theme.json").read_text(encoding="utf-8")),
+    theme=load_theme(_HERE / "theme.json"),
 )

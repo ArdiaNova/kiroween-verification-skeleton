@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-Stage = Literal["start", "extract", "verify", "edit", "approve", "reject", "limit"]
+Stage = Literal["start", "extract", "verify", "edit", "approve", "reject", "limit", "transcribe"]
 
 
 class StageError(Exception):
@@ -16,3 +16,7 @@ class StageError(Exception):
 
 class PackError(Exception):
     """A Domain Pack is invalid or incomplete."""
+
+
+class LLMProviderError(Exception):
+    """A model provider call failed (busy, network, bad status). Never contains secrets."""

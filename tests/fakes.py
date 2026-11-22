@@ -58,3 +58,17 @@ class FakeClock:
 
     def advance(self, delta: timedelta) -> None:
         self.now += delta
+
+
+class FakeTranscriber:
+    """Returns a fixed transcript (or raises) and records the audio it was given."""
+
+    def __init__(self, transcript: str = "", error: Exception | None = None) -> None:
+        self.transcript, self.error = transcript, error
+        self.calls: list[bytes] = []
+
+    def transcribe(self, audio: bytes) -> str:
+        self.calls.append(audio)
+        if self.error is not None:
+            raise self.error
+        return self.transcript

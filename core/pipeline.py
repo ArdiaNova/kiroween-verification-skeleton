@@ -31,6 +31,7 @@ from core.pack import DomainPack, get
 from core.session import DEFAULT_TTL, ReviewSessions
 from core.storage.base import Storage
 from core.storage.sqlalchemy_store import SqlAlchemyStore
+from core.transcribe import AUDIO_OFF, Transcriber, transcribe_audio
 from core.verify import verify
 
 NOT_FOUND = "Review not found."
@@ -44,6 +45,7 @@ class PipelineContext:
     limiter: RateLimiter
     client: LLMClient
     clock: Clock = utc_now
+    transcriber: Transcriber | None = None  # None: audio input is off
 
     @classmethod
     def build(
@@ -54,6 +56,7 @@ class PipelineContext:
         limits: Limits | None = None,
         ttl: timedelta = DEFAULT_TTL,
         clock: Clock = utc_now,
+        transcriber: Transcriber | None = None,
     ) -> PipelineContext:
         """Wire sessions and the rate limiter to the same store and clock."""
         return cls(
@@ -62,6 +65,7 @@ class PipelineContext:
             limiter=RateLimiter(store, limits, clock=clock),
             client=client,
             clock=clock,
+            transcriber=transcriber,
         )
 
 
@@ -75,12 +79,16 @@ def start(
     hint: str | None = None,
     visitor_id: str,
 ) -> Review:
-    if audio is not None:
-        raise StageError("start", "Audio input is not supported yet. Send text or an image.")
+    if audio is not None and ctx.transcriber is None:
+        raise StageError("start", AUDIO_OFF)
+    if audio is not None and (text is not None or image is not None):
+        raise StageError("start", "Give only one input: text, an image, or audio.")
     if not visitor_id:
         raise StageError("start", "A visitor id is required.")
     domain = _get_pack(pack, "start")
     ctx.limiter.check_and_record(visitor_id)
+    if audio is not None:
+        text = transcribe_audio(ctx.transcriber, audio)  # the transcript is used as plain text input
     extraction = extract(domain, ctx.client, text=text, image=image, clock=ctx.clock, hint=hint)
     findings = _verify(ctx, domain, extraction.claims, visitor_id)
     return ctx.sessions.create(

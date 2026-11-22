@@ -123,14 +123,12 @@ def test_rate_limit_failure_names_the_stage_and_skips_extract() -> None:
     assert err.value.stage == "limit" and len(client.calls) == 1 and count(ctx, reviews) == 1
 
 
-def test_audio_is_not_supported_yet() -> None:
+def test_audio_is_refused_when_no_transcriber_is_configured() -> None:
     ctx, client, _ = make_ctx()
-    with pytest.raises(StageError, match="Audio input is not supported yet") as err:
+    with pytest.raises(StageError, match="Audio input is turned off") as err:
         start(ctx, "toy", audio=b"RIFF", visitor_id=ALICE)
     assert err.value.stage == "start" and client.calls == []
     assert count(ctx, request_log) == 0 and count(ctx, reviews) == 0  # no slot used
-
-
 def test_unknown_pack_and_blank_visitor_are_start_errors() -> None:
     ctx, client, _ = make_ctx()
     with pytest.raises(StageError, match="unknown pack: nope") as err:

@@ -128,7 +128,7 @@ def test_theme_tokens_require_all_mascot_states() -> None:
         ThemeTokens.model_validate(data)
 
 
-@pytest.mark.parametrize("stage", ["start", "extract", "verify", "edit", "approve", "reject", "limit"])
+@pytest.mark.parametrize("stage", ["start", "extract", "verify", "edit", "approve", "reject", "limit", "transcribe"])
 def test_stage_error_carries_stage_name(stage: str) -> None:
     err = StageError(stage, "boom")  # type: ignore[arg-type]
     assert err.stage == stage and err.message == "boom"
