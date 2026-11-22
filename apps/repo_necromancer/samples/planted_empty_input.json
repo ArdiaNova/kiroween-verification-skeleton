@@ -1,0 +1,15 @@
+{
+  "source": "def average_word_length(text):\n    \"\"\"Average number of letters per word. Never returns a negative number.\"\"\"\n    words = text.split()\n    return sum(len(w) for w in words) / len(words)\n",
+  "description": "average_word_length returns the average number of letters per word. It never returns a negative number.",
+  "claims": [
+    {
+      "id": "c1",
+      "statement": "The result is never negative.",
+      "kind": "non_negative",
+      "params": {
+        "function": "average_word_length",
+        "arg_type": "str"
+      }
+    }
+  ]
+}

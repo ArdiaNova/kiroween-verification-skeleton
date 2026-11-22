@@ -1,0 +1,17 @@
+{
+  "mode": {
+    "plain": {
+      "colors": {"background": "#ffffff", "text": "#1a1a1a", "accent": "#2563eb", "on_accent": "#ffffff", "muted": "#555555", "border": "#c4c8ce"},
+      "fonts": {"body": "system-ui, sans-serif"}
+    },
+    "halloween": {
+      "colors": {"background": "#1b1024", "text": "#f5e9ff", "accent": "#ff7a00", "on_accent": "#1b1024", "muted": "#c9b6dd", "border": "#5b4073"},
+      "fonts": {"body": "system-ui, sans-serif"}
+    }
+  },
+  "mascot": {
+    "idle": "mascot/idle.svg",
+    "success": "mascot/success.svg",
+    "alert": "mascot/alert.svg"
+  }
+}

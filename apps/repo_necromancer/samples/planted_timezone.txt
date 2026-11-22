@@ -1,0 +1,5 @@
+wib_to_utc_hour converts an hour in Jakarta time (UTC+7) to the UTC hour. It always returns 0 to 23.
+
+def wib_to_utc_hour(hour):
+    """Convert an hour in Jakarta time (WIB, UTC+7) to the UTC hour. Always returns 0 to 23."""
+    return hour - 7
