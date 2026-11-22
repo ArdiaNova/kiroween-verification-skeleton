@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="96" height="96" role="img" aria-label="Ghost smiling">
+  <path d="M20 100V56C20 30 38 14 60 14s40 16 40 42v44l-10-8-10 8-10-8-10 8-10-8-10 8-10-8z" fill="#f5e9ff" stroke="#5b4073" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M40 54q6-8 12 0M68 54q6-8 12 0" stroke="#1b1024" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <path d="M48 68q12 14 24 0" stroke="#1b1024" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <circle cx="38" cy="66" r="5" fill="#ff9ec7" opacity="0.7"/>
+  <circle cx="82" cy="66" r="5" fill="#ff9ec7" opacity="0.7"/>
+</svg>

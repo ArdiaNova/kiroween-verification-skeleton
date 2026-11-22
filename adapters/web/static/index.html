@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Receipt Checker</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/ledger.css">
+  <script src="/static/app.js" defer></script>
+  <script src="/static/ledger.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <img id="mascot" class="mascot" src="/static/mascot/idle.svg" alt="Ghost mascot, waiting for a receipt" width="96" height="96">
+    <div class="site-title">
+      <h1 id="page-title">Receipt Checker</h1>
+      <p id="page-intro">Read a receipt, check the numbers, and save it only when you approve.</p>
+      <button type="button" id="theme-button" aria-pressed="false">Halloween theme: off</button>
+    </div>
+  </header>
+
+  <noscript><p class="notice error">This page needs JavaScript.</p></noscript>
+
+  <main>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+    <section id="input-section" aria-labelledby="input-heading">
+      <h2 id="input-heading">Add a receipt</h2>
+
+      <div class="field" id="pack-field" hidden>
+        <label for="pack-select">What do you want to check?</label>
+        <select id="pack-select"></select>
+      </div>
+      <form id="receipt-form" novalidate>
+        <fieldset id="currency-field">
+          <legend>Currency on the receipt</legend>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="currency" value="" checked> Not sure</label>
+            <label class="choice"><input type="radio" name="currency" value="IDR"> IDR</label>
+            <label class="choice"><input type="radio" name="currency" value="USD"> USD</label>
+          </div>
+        </fieldset>
+
+        <div class="field" id="photo-field">
+          <label for="photo">Photo of the receipt</label>
+          <input id="photo" type="file" accept="image/png,image/jpeg,image/webp">
+          <p class="hint">PNG, JPEG or WebP, up to 5 MB.</p>
+          <img id="photo-preview" alt="Preview of the selected receipt photo" hidden>
+        </div>
+
+        <div class="field">
+          <label for="text" id="text-label">Or paste the receipt text</label>
+          <textarea id="text" rows="8" maxlength="20000" autocomplete="off"></textarea>
+        </div>
+
+        <button type="submit" id="read-button" class="primary">Read receipt</button>
+      </form>
+
+      <div class="samples">
+        <h3 id="samples-heading">No receipt at hand?</h3>
+        <div class="field">
+          <label for="sample-select" id="sample-label">Sample receipt</label>
+          <select id="sample-select"></select>
+        </div>
+        <pre id="sample-preview" aria-label="Printed text of the selected sample receipt"></pre>
+        <button type="button" id="sample-button">Try with a sample receipt</button>
+      </div>
+    </section>
+
+    <section id="review-section" aria-labelledby="review-heading" hidden>
+      <h2 id="review-heading" tabindex="-1">Review</h2>
+      <div id="findings"></div>
+      <form id="edit-form" novalidate></form>
+      <div class="actions">
+        <button type="button" id="save-button">Save changes</button>
+        <button type="button" id="approve-button" class="primary">Approve</button>
+        <button type="button" id="reject-button" class="danger">Reject</button>
+      </div>
+    </section>
+
+    <section id="done-section" aria-labelledby="done-heading" hidden>
+      <h2 id="done-heading" tabindex="-1">Done</h2>
+      <p id="done-message"></p>
+      <button type="button" id="restart-button" class="primary">Add another receipt</button>
+    </section>
+
+    <section id="ledger-section" aria-labelledby="ledger-heading" hidden>
+      <h2 id="ledger-heading" tabindex="-1">Your ledger</h2>
+      <p class="hint">Rows appear here only after you press Approve. Nothing pending is shown.</p>
+      <p id="ledger-demo-banner" class="notice" hidden>Demo data. These are not your receipts.</p>
+      <p id="ledger-live" class="visually-hidden" role="status" aria-live="polite"></p>
+      <div class="ledger-actions">
+        <button type="button" id="ledger-demo-button">Load demo data</button>
+        <button type="button" id="ledger-source-button" hidden>Show my receipts</button>
+        <a id="ledger-export" href="/api/erp/export/ledger.csv" download>Download CSV</a>
+        <a href="/erp">See what your system receives</a>
+      </div>
+      <p id="ledger-empty" class="hint">No approved receipts yet.</p>
+      <div id="ledger-scroll" class="ledger-scroll" tabindex="0" role="region" aria-labelledby="ledger-heading">
+        <table id="ledger-table" class="ledger">
+          <caption>Approved receipt items, oldest first. New rows are added at the bottom.</caption>
+          <thead><tr>
+            <th scope="col">#</th><th scope="col">Date</th><th scope="col">Store</th><th scope="col">Item</th>
+            <th scope="col" class="num">Qty</th><th scope="col" class="num">Unit price</th>
+            <th scope="col" class="num">Line total</th><th scope="col">Cur.</th><th scope="col">Receipt</th>
+          </tr></thead>
+          <tbody id="ledger-body"></tbody>
+        </table>
+      </div>
+      <div id="ledger-totals"></div>
+      <div id="ledger-products"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Nothing is saved until you press Approve.</p>
+    <p><a href="/erp">See what your system receives</a></p>
+  </footer>
+</body>
+</html>

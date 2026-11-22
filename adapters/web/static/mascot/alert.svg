@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="96" height="96" role="img" aria-label="Ghost alarmed">
+  <path d="M20 100V56C20 30 38 14 60 14s40 16 40 42v44l-10-8-10 8-10-8-10 8-10-8-10 8-10-8z" fill="#f5e9ff" stroke="#5b4073" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="46" cy="50" r="8" fill="#ffffff" stroke="#1b1024" stroke-width="3"/>
+  <circle cx="74" cy="50" r="8" fill="#ffffff" stroke="#1b1024" stroke-width="3"/>
+  <circle cx="46" cy="52" r="3" fill="#1b1024"/>
+  <circle cx="74" cy="52" r="3" fill="#1b1024"/>
+  <ellipse cx="60" cy="74" rx="6" ry="8" fill="#1b1024"/>
+  <path d="M60 2v8" stroke="#ff7a00" stroke-width="5" stroke-linecap="round"/>
+</svg>

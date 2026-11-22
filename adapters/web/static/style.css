@@ -1,0 +1,350 @@
+/* Mobile first. The rules below apply to every screen. Wider screens add to them at the end. */
+
+:root {
+  /* Theme tokens. This is the plain theme. A theme replaces these values. */
+  --color-bg: #ffffff;
+  --color-text: #1a1a1a;
+  --color-accent: #2563eb;
+  --color-on-accent: #ffffff;
+  --color-muted: #555555;
+  --color-border: #c4c8ce;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Not theme tokens. Problems must look the same in every theme. */
+  --severity-error: #b00020;
+  --severity-warning: #8a5a00;
+  --severity-info: #0b5cad;
+  --severity-ok: #1b6e2d;
+
+  --color-surface: #f4f5f7;
+  --color-on-surface: #1a1a1a;
+  --touch-target: 2.75rem;
+}
+/* The Halloween theme. It may change only the theme tokens above. It never sets a severity
+   color, a surface color or the error icon, so problems look the same in both themes. */
+:root[data-theme="halloween"] {
+  --color-bg: #1b1024;
+  --color-text: #f5e9ff;
+  --color-accent: #ff7a00;
+  --color-on-accent: #1b1024;
+  --color-muted: #c9b6dd;
+  --color-border: #5b4073;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0 auto;
+  padding: 1rem;
+  max-width: 40rem;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.5rem;
+}
+
+h2 {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 1.25rem;
+}
+
+h3 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+h2:focus {
+  outline: none;
+}
+
+.site-header p,
+.hint,
+footer {
+  color: var(--color-muted);
+}
+
+.hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+}
+
+/* header and mascot */
+.site-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.mascot {
+  flex: none;
+  width: 5rem;
+  height: 5rem;
+}
+.site-title button {
+  margin-top: 0.5rem;
+}
+/* forms */
+
+fieldset {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+}
+
+legend {
+  padding: 0 0.25rem;
+  font-weight: 600;
+}
+
+.field {
+  margin: 0 0 1rem;
+}
+
+.group .field {
+  margin-bottom: 0.75rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--touch-target);
+  margin: 0;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  font-weight: 400;
+}
+
+input[type="radio"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-accent);
+}
+
+input[type="text"],
+input[type="file"],
+select,
+textarea {
+  display: block;
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem; /* 16px or more stops phones from zooming into the field */
+}
+
+textarea {
+  resize: vertical;
+}
+
+#photo-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 16rem;
+  margin-top: 0.5rem;
+  border-radius: 0.5rem;
+}
+
+pre {
+  margin: 0 0 0.75rem;
+  padding: 0.75rem;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+/* buttons */
+
+button {
+  min-height: var(--touch-target);
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: #ffffff;
+}
+
+button.danger {
+  border-color: var(--severity-error);
+  color: var(--severity-error);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+#receipt-form > button,
+.samples > button,
+.actions button,
+#done-section button {
+  width: 100%;
+}
+
+.actions {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.samples {
+  margin-top: 2rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+/* messages and findings */
+
+.notice {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--severity-info);
+  border-radius: 0.25rem;
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+}
+
+.notice.error {
+  border-left-color: var(--severity-error);
+}
+
+.notice.success {
+  border-left-color: var(--severity-ok);
+}
+
+.no-findings {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--severity-ok);
+  border-radius: 0.25rem;
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  font-weight: 600;
+}
+
+ul.findings {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.finding {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--severity-info);
+  border-radius: 0.25rem;
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+}
+
+.finding.severity-error {
+  border-left-color: var(--severity-error);
+}
+
+.finding.severity-warning {
+  border-left-color: var(--severity-warning);
+}
+
+.badge {
+  font-weight: 700;
+}
+
+.severity-error .badge {
+  color: var(--severity-error);
+}
+
+.severity-warning .badge {
+  color: var(--severity-warning);
+}
+
+.severity-info .badge {
+  color: var(--severity-info);
+}
+
+.finding .message {
+  margin: 0.25rem 0;
+}
+
+summary {
+  min-height: var(--touch-target);
+  padding: 0.5rem 0;
+  cursor: pointer;
+}
+
+footer {
+  margin-top: 2rem;
+  font-size: 0.875rem;
+}
+
+/* wider screens */
+
+@media (min-width: 40rem) {
+  body {
+    padding: 2rem;
+  }
+
+  .actions {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  #receipt-form > button,
+  .samples > button,
+  #done-section button {
+    width: auto;
+  }
+}

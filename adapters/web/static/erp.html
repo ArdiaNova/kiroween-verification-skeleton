@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What your system receives</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/erp.css">
+  <script src="/static/erp.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-title">
+      <h1 id="page-title">What your system receives</h1>
+      <p id="page-intro">This page is a read-only view of what was saved after a human approved a receipt. It is not a real ERP.</p>
+      <p><a id="back-link" href="/">Back to the receipt checker</a></p>
+      <button type="button" id="theme-button" aria-pressed="false">Halloween theme: off</button>
+    </div>
+  </header>
+
+  <noscript><p class="notice error">This page needs JavaScript.</p></noscript>
+
+  <main>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+    <fieldset id="source-field">
+      <legend>Which data do you want to see?</legend>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="source" value="real" checked> My approved receipts</label>
+        <label class="choice"><input type="radio" name="source" value="demo"> Demo data</label>
+      </div>
+    </fieldset>
+
+    <div id="demo-banner" class="demo-banner" role="note" hidden>
+      <p><strong>Demo data.</strong> These receipts are made up from the bundled samples. They are not your records.</p>
+    </div>
+    <div class="actions">
+      <button type="button" id="demo-button">Load demo data</button>
+    </div>
+
+    <section id="records-section" aria-labelledby="records-heading">
+      <h2 id="records-heading" tabindex="-1">Receipts</h2>
+      <div id="empty-state" hidden>
+        <p>No approved receipts yet. Approving a receipt on the receipt checker page adds records here.</p>
+        <button type="button" id="empty-demo-button">View demo data</button>
+      </div>
+      <p id="data-message" class="hint" hidden></p>
+      <div id="totals"></div>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Approved receipts table">
+        <table id="records-table">
+          <caption>Approved receipts, newest approval first</caption>
+          <thead>
+            <tr>
+              <th scope="col">Store</th>
+              <th scope="col">Date</th>
+              <th scope="col">Total</th>
+              <th scope="col">Approved at</th>
+              <th scope="col">Items</th>
+              <th scope="col">Audit entries</th>
+              <th scope="col">Edits</th>
+              <th scope="col">Audit</th>
+            </tr>
+          </thead>
+          <tbody id="records-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="products-section" aria-labelledby="products-heading">
+      <h2 id="products-heading" tabindex="-1">Products</h2>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Products table">
+        <table id="products-table">
+          <caption>Products with price statistics, grouped by currency</caption>
+          <thead>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col">Currency</th>
+              <th scope="col">Average unit price</th>
+              <th scope="col">Last unit price</th>
+              <th scope="col">Total quantity</th>
+              <th scope="col">Purchases</th>
+              <th scope="col">Last purchased</th>
+              <th scope="col">Movement</th>
+            </tr>
+          </thead>
+          <tbody id="products-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="movement-section" aria-labelledby="movement-heading" hidden>
+      <h2 id="movement-heading" tabindex="-1">Product movement</h2>
+      <p id="movement-summary"></p>
+      <div id="chart-box"></div>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Product movement table">
+        <table id="movement-table">
+          <caption>Purchases of the chosen product, oldest first</caption>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Quantity</th>
+              <th scope="col">Unit price</th>
+              <th scope="col">Store</th>
+              <th scope="col">Record</th>
+            </tr>
+          </thead>
+          <tbody id="movement-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="audit-section" aria-labelledby="audit-heading" hidden>
+      <h2 id="audit-heading" tabindex="-1">Audit</h2>
+      <dl id="audit-facts"></dl>
+      <h3 id="audit-read-heading">What the model read</h3>
+      <div id="audit-read"></div>
+      <h3 id="audit-final-heading">What was approved</h3>
+      <div id="audit-final"></div>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Audit entries table">
+        <table id="audit-table">
+          <caption>Audit entries in stored order</caption>
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">Kind</th>
+              <th scope="col">Field</th>
+              <th scope="col">Old value</th>
+              <th scope="col">New value</th>
+            </tr>
+          </thead>
+          <tbody id="audit-body"></tbody>
+        </table>
+      </div>
+      <h3 id="audit-findings-heading">Findings</h3>
+      <ul id="audit-findings"></ul>
+    </section>
+
+    <section id="export-section" aria-labelledby="export-heading">
+      <h2 id="export-heading">Downloads</h2>
+      <ul class="export-links">
+        <li><a id="export-records-json" href="/api/erp/export/records.json" download>Receipts as JSON</a></li>
+        <li><a id="export-records-csv" href="/api/erp/export/records.csv" download>Receipts as CSV</a></li>
+        <li><a id="export-products-json" href="/api/erp/export/products.json" download>Products as JSON</a></li>
+        <li><a id="export-products-csv" href="/api/erp/export/products.csv" download>Products as CSV</a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>This page only reads. Records are added by approving a receipt.</p>
+  </footer>
+</body>
+</html>
