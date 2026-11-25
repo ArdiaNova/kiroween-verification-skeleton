@@ -311,7 +311,7 @@ scenarios.live_reading_with_text_and_a_currency = async () => {
   const before = view(page);
   page.el("text").value = "  Warung Selira  total 38.000  ";
   document_radio(page, "IDR").checked = true;
-  document_radio(page, "").checked = false;
+  document_radio(page, "USD").checked = false;
   await fire(page.el("receipt-form"), "submit");
   const start = page.requests.filter((request) => request.path === "/receipt_checker/start");
   return { before, bodies: start.map((request) => request.body), after: view(page) };
@@ -321,7 +321,7 @@ function document_radio(page, value) {
   return page.document.getElementsByName("currency").find((radio) => radio.value === value);
 }
 
-scenarios.live_reading_without_a_currency_sends_none = async () => {
+scenarios.live_reading_with_the_default_currency = async () => {
   const page = await startPage({ override: { ...liveOverride } });
   page.el("text").value = "some receipt";
   await fire(page.el("receipt-form"), "submit");
@@ -523,7 +523,7 @@ scenarios.a_sample_of_the_second_pack_runs_through_its_own_route = async () => {
 scenarios.reading_with_the_second_pack_sends_only_text = async () => {
   const page = await startPage({ override: twoPacks(true) });
   document_radio(page, "IDR").checked = true;
-  document_radio(page, "").checked = false;
+  document_radio(page, "USD").checked = false;
   await choosePack(page, "repo_necromancer");
   page.el("text").value = "  def f(x): return x  ";
   page.el("photo").files = [{ name: "a.png", type: "image/png", size: 10, dataUrl: "data:image/png;base64,QUJD" }];

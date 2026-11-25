@@ -150,8 +150,8 @@ def test_there_is_a_text_input_with_the_servers_length_limit() -> None:
 
 def test_the_currency_choice_sends_only_values_the_pack_accepts() -> None:
     radios = PAGE.find("input", type="radio", name="currency")
-    assert [r["attrs"]["value"] for r in radios] == ["", *CURRENCIES]
-    assert [("checked" in r["attrs"]) for r in radios] == [True, False, False]  # "Not sure" is the default
+    assert [r["attrs"]["value"] for r in radios] == ["USD", "IDR"] and set(CURRENCIES) == {"USD", "IDR"}
+    assert [("checked" in r["attrs"]) for r in radios] == [True, False]  # USD is first and the default
 
 
 def test_the_buttons_are_there_with_their_labels() -> None:

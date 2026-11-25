@@ -283,8 +283,8 @@ def test_text_and_the_chosen_currency_are_sent_trimmed(report) -> None:
     assert data["after"]["reviewHidden"] is False
 
 
-def test_not_sure_sends_no_currency_at_all(report) -> None:
-    assert report["live_reading_without_a_currency_sends_none"]["bodies"] == [{"text": "some receipt"}]
+def test_usd_is_the_default_currency_and_is_sent(report) -> None:
+    assert report["live_reading_with_the_default_currency"]["bodies"] == [{"text": "some receipt", "currency": "USD"}]
 
 
 def test_nothing_or_both_is_refused_before_any_request(report) -> None:
@@ -296,7 +296,7 @@ def test_nothing_or_both_is_refused_before_any_request(report) -> None:
 def test_a_photo_is_previewed_and_sent_as_base64_without_the_data_prefix(report) -> None:
     data = report["live_reading_a_photo"]
     assert data["preview"] == {"hidden": False, "src": "blob:test"}
-    assert data["bodies"] == [{"image_base64": "QUJD"}]
+    assert data["bodies"] == [{"image_base64": "QUJD", "currency": "USD"}]
 
 
 def test_a_photo_of_the_wrong_type_or_size_is_refused_at_once_and_cleared(report) -> None:

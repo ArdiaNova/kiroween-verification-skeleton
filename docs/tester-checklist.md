@@ -81,7 +81,7 @@ All in [Terminal 2], with no server needed.
 
 - [ ] **W2.1** [Terminal 1] Expect, before the uvicorn lines: "Live extraction is off: LLM_API_KEY is not set. Only the bundled samples run."
 - [ ] **W2.2** [Terminal 2] Do: `curl localhost:8000/health`. Expect: `{"status":"ok","live_extraction":false,"packs":["receipt_checker"]}`.
-- [ ] **W2.3** [Browser] Expect, top to bottom: the title "Receipt Checker", the ghost mascot, a "Halloween theme: on" button (Halloween is the default look), a gray notice, "Add a receipt" with a currency choice (Not sure, IDR, USD), a photo input, the box "Or paste the receipt text", a "Read receipt" button, "No receipt at hand?" with a sample list and a "Try with a sample receipt" button, then the section "Your ledger".
+- [ ] **W2.3** [Browser] Expect, top to bottom: the title "Receipt Checker", the ghost mascot, a "Halloween theme: on" button (Halloween is the default look), a gray notice, "Add a receipt" with a currency choice with USD first and selected, then IDR, a photo input, the box "Or paste the receipt text", a "Read receipt" button, "No receipt at hand?" with a sample list and a "Try with a sample receipt" button, then the section "Your ledger".
 - [ ] **W2.4** [Browser] Expect: the gray notice says "Reading your own receipts is not available on this server. Try a sample receipt below." The "Read receipt" button is grayed out and does nothing when pressed. "Try with a sample receipt" works.
 - [ ] **W2.5** [Browser] Expect: there is no "What do you want to check?" choice (only one pack is on).
 - [ ] **W2.6** [Browser] Do: pick another sample in the list. Expect: its printed text appears in the gray box below the list.
@@ -186,7 +186,7 @@ The ledger is the section "Your ledger" at the bottom of the main page. It shows
 [Terminal 1] Stop the server and start it with start B. [Browser] Reload the page.
 
 - [x] **W5.1** [Terminal 1] Expect, before the uvicorn lines: "Live extraction is on with Gemini model <name>." [Browser] Expect: the gray notice "Reading your own receipts is not available..." is gone, and "Read receipt" is no longer grayed out.
-- [ ] **W5.2** [Files] Open `apps/receipt_checker/samples/clean_idr.txt` and copy all its text. [Browser] Do: choose "Not sure", paste into "Or paste the receipt text", press "Read receipt". Expect: the Review appears within about 10 seconds, and the values match the text (Warung Kelindra, 3 items, total 101200, IDR).
+- [ ] **W5.2** [Files] Open `apps/receipt_checker/samples/clean_idr.txt` and copy all its text. [Browser] Do: choose "IDR", paste into "Or paste the receipt text", press "Read receipt". Expect: the Review appears within about 10 seconds, and the values match the text (Warung Kelindra, 3 items, total 101200, IDR).
 - [ ] **W5.3** [Browser] Do: paste this text (no currency symbol) with "IDR" selected, then again with "USD" selected:
   ```
   TOKO MAJU
@@ -231,7 +231,7 @@ For each photo, also check:
 
 ## 6A. USD sample pictures (start B)
 
-[Browser] Pictures are in `apps/receipt_checker/samples/images/usd/`. The expected findings are also in `apps/receipt_checker/samples/images/README.md`. Choose currency "Not sure" or "USD", choose the picture, press "Read receipt".
+[Browser] Pictures are in `apps/receipt_checker/samples/images/usd/`. The expected findings are also in `apps/receipt_checker/samples/images/README.md`. Keep currency "USD" (the default), choose the picture, press "Read receipt".
 
 - [ ] **W6A.1** `clean_usd.png`: Velmora Cafe, three items, total 33.89. No findings.
 - [ ] **W6A.2** `clean_usd_discount.png`: Other charges -4.75, total 48.87. No findings.
@@ -256,8 +256,8 @@ For each photo, also check:
 - [ ] **W6B.6** `planted_subtotal_plus_tax_equals_total_idr.png`: an error that 75000 plus 8250 does not equal 85250.
 - [ ] **W6B.7** `planted_implausible_date_past_idr.png`: a warning that the date is more than five years in the past.
 - [ ] **W6B.8** Read `planted_possible_duplicate_idr.png` first: no warning, reject it. Read `planted_possible_duplicate_idr_history_1.png` and approve it. Read the first picture again: a possible-duplicate warning.
-- [ ] **W6B.9** `eur/unsupported_currency_eur.png` with "Not sure": a red notice that the output did not match, and no review.
-- [ ] **W6B.10** The same EUR picture with "USD", then with "IDR": still rejected each time. It is never relabeled to your choice.
+- [ ] **W6B.9** `eur/unsupported_currency_eur.png` with "USD" (the default): a red notice that the output did not match, and no review.
+- [ ] **W6B.10** The same EUR picture with "IDR": still rejected. It is never relabeled to your choice.
 - [ ] **W6B.11** `usd/clean_usd.png` with "IDR": the page does not break. Write down the currency and amounts that come back.
 
 ## 7. Model backup, DeepSeek (start B with one setting changed)
