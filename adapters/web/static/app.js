@@ -405,6 +405,16 @@
     showSamplePreview();
   }
 
+  // The camera input only opens the phone camera. Its photo moves into the photo input,
+  // so the checks, the preview and the request are the same for both.
+  function onCameraChange() {
+    const camera = $("camera");
+    if (!camera.files || camera.files.length === 0) return;
+    $("photo").files = camera.files;
+    camera.value = "";
+    onPhotoChange();
+  }
+
   function onPhotoChange() {
     clearPreview();
     const file = $("photo").files[0];
@@ -463,6 +473,8 @@
     $("sample-button").addEventListener("click", () => guarded(trySample));
     $("sample-select").addEventListener("change", showSamplePreview);
     $("photo").addEventListener("change", onPhotoChange);
+    $("camera-button").addEventListener("click", () => $("camera").click());
+    $("camera").addEventListener("change", onCameraChange);
     $("save-button").addEventListener("click", () => guarded(saveEdits));
     $("approve-button").addEventListener("click", () => guarded(approve));
     $("reject-button").addEventListener("click", () => guarded(reject));

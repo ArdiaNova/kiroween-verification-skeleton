@@ -164,6 +164,7 @@ def test_the_buttons_are_there_with_their_labels() -> None:
         "reject-button": "Reject",
         "restart-button": "Add another receipt",
         "theme-button": "Halloween theme: on",
+        "camera-button": "Take a photo",
         "ledger-demo-button": "Load demo data",
         "ledger-source-button": "Show my receipts",
     }
@@ -197,7 +198,8 @@ def test_every_field_has_a_label_and_every_id_is_unique() -> None:
     assert label_targets <= set(IDS)
     for field in PAGE.elements:
         if field["tag"] in {"input", "select", "textarea"} and field["attrs"].get("type") != "hidden":
-            assert field["attrs"].get("id") in label_targets or "label" in field["above"], field
+            opened_by_a_button = "hidden" in field["attrs"] and field["attrs"].get("aria-label")  # the camera input
+            assert field["attrs"].get("id") in label_targets or "label" in field["above"] or opened_by_a_button, field
 
 
 def test_there_is_no_inline_script_no_inline_style_no_event_attributes_and_nothing_external() -> None:
@@ -408,3 +410,9 @@ def test_there_is_a_pack_chooser_in_the_first_section_that_starts_hidden() -> No
     assert "hidden" in PAGE.by_id("pack-field")["attrs"]  # shown by the script only when there is more than one pack
     for element_id in ("photo-field", "currency-field", "page-title", "page-intro", "text-label", "samples-heading", "sample-label"):
         assert element_id in IDS  # the script swaps the words and inputs of each pack through these
+
+
+def test_take_a_photo_opens_the_back_camera_and_accepts_the_same_types() -> None:
+    camera = PAGE.by_id("camera")["attrs"]
+    assert camera["type"] == "file" and camera["capture"] == "environment" and "hidden" in camera
+    assert camera["accept"] == PAGE.by_id("photo")["attrs"]["accept"] == "image/png,image/jpeg,image/webp"

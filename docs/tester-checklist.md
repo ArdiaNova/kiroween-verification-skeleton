@@ -81,7 +81,7 @@ All in [Terminal 2], with no server needed.
 
 - [ ] **W2.1** [Terminal 1] Expect, before the uvicorn lines: "Live extraction is off: LLM_API_KEY is not set. Only the bundled samples run."
 - [ ] **W2.2** [Terminal 2] Do: `curl localhost:8000/health`. Expect: `{"status":"ok","live_extraction":false,"packs":["receipt_checker"]}`.
-- [ ] **W2.3** [Browser] Expect, top to bottom: the title "Receipt Checker", the ghost mascot, a "Halloween theme: on" button (Halloween is the default look), a gray notice, "Add a receipt" with a currency choice with USD first and selected, then IDR, a photo input, the box "Or paste the receipt text", a "Read receipt" button, "No receipt at hand?" with a sample list and a "Try with a sample receipt" button, then the section "Your ledger".
+- [ ] **W2.3** [Browser] Expect, top to bottom: the title "Receipt Checker", the ghost mascot, a "Halloween theme: on" button (Halloween is the default look), a gray notice, "Add a receipt" with a currency choice with USD first and selected, then IDR, a photo input with a "Take a photo" button under it, the box "Or paste the receipt text", a "Read receipt" button, "No receipt at hand?" with a sample list and a "Try with a sample receipt" button, then the section "Your ledger".
 - [ ] **W2.4** [Browser] Expect: the gray notice says "Reading your own receipts is not available on this server. Try a sample receipt below." The "Read receipt" button is grayed out and does nothing when pressed. "Try with a sample receipt" works.
 - [ ] **W2.5** [Browser] Expect: there is no "What do you want to check?" choice (only one pack is on).
 - [ ] **W2.6** [Browser] Do: pick another sample in the list. Expect: its printed text appears in the gray box below the list.
@@ -199,6 +199,7 @@ The ledger is the section "Your ledger" at the bottom of the main page. It shows
 - [ ] **W5.6** [Browser] Do: choose a `.gif` or `.pdf` file as the photo. Expect: at once "Use a PNG, JPEG or WebP photo." and the file is cleared.
 - [ ] **W5.7** [Browser] Do: choose a photo larger than 5 MB. Expect: at once "The photo is larger than 5 MB." and the file is cleared.
 - [ ] **W5.8** [Browser] Do: choose `apps/receipt_checker/samples/images/usd/clean_usd.png`. Expect: a preview of the picture appears. Press "Read receipt": the review appears.
+- [ ] **W5.8a** [Browser, on a phone] Do: press "Take a photo". Expect: the back camera opens. Take a picture of a receipt. Expect: the same preview as an upload, and "Read receipt" reads it. A photo over 5 MB is refused with "The photo is larger than 5 MB.". On a laptop the button opens the normal file picker (no webcam).
 - [ ] **W5.9** [Browser] Do: paste more than 20,000 characters into the text box. Expect: the box stops at 20,000.
 - [ ] **W5.10** [Browser] Do: press "Read receipt" twice quickly. Expect: the buttons are grayed out while it runs, and [Terminal 1] shows only one `POST /receipt_checker/start` line.
 - [ ] **W5.11** [Terminal 1] Stop the server (keep the page open). [Browser] Press "Try with a sample receipt". Expect: "Could not reach the server. Check your connection and try again." [Terminal 1] Start it again (start B). [Browser] The buttons work again.
@@ -373,7 +374,7 @@ Needs section 9 working.
 - [ ] **U11.1** [Browser] Expect: both pages open in the Halloween theme, and the button says "Halloween theme: on". Press it: it says "off" and the colors change to the plain look. Press again: back to "on". Reloading the page starts in Halloween again. [Terminal 1] shows no request for it.
 - [ ] **U11.2** [Browser] In both themes the text is readable, and the error red and icon do not change.
 - [ ] **U11.3** [Browser] F12, Ctrl+Shift+M, 375 px wide. Expect: no sideways scrolling, buttons at least 44 px high, and tapping a text box does not zoom the page.
-- [ ] **U11.4** On a real phone, open the page (same Wi-Fi, start with `WEB_HOST=0.0.0.0`, use your laptop's address). Expect: the photo input offers both camera and photo library.
+- [ ] **U11.4** On a real phone, open the page (same Wi-Fi, start with `WEB_HOST=0.0.0.0`, use your laptop's address). Expect: the photo input offers both camera and photo library, and "Take a photo" opens the camera directly (W5.8a).
 - [ ] **U11.5** [Browser] Keyboard only. Expect: Tab reaches every control in a sensible order with a visible outline. After a review appears, the focus moves to the "Review" heading.
 - [ ] **U11.6** [Browser] F12 > Elements: notices have `role="status"` or `role="alert"`, so screen readers announce them.
 

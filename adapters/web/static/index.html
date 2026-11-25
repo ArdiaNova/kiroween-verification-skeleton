@@ -43,7 +43,9 @@
         <div class="field" id="photo-field">
           <label for="photo">Photo of the receipt</label>
           <input id="photo" type="file" accept="image/png,image/jpeg,image/webp">
-          <p class="hint">PNG, JPEG or WebP, up to 5 MB.</p>
+          <button type="button" id="camera-button">Take a photo</button>
+          <input id="camera" type="file" accept="image/png,image/jpeg,image/webp" capture="environment" aria-label="Take a photo" hidden>
+          <p class="hint">PNG, JPEG or WebP, up to 5 MB. On a phone, "Take a photo" opens the camera.</p>
           <img id="photo-preview" alt="Preview of the selected receipt photo" hidden>
         </div>
 

@@ -457,3 +457,10 @@ def test_saving_rejecting_and_restarting_dispatch_nothing(report) -> None:
     data = report["review_actions_other_than_approve_dispatch_nothing"]
     assert (data["afterSave"], data["extra"]) == (0, 0)
     assert any(r.endswith("/reject") for r in data["requests"])
+
+
+def test_take_a_photo_goes_through_the_same_checks_and_request_as_an_upload(report) -> None:
+    data = report["taking_a_photo_uses_the_photo_input"]
+    assert data["moved"] == {"opened": 1, "photoFiles": 1, "cameraValue": "", "previewHidden": False}
+    assert data["refused"] == {"notice": "The photo is larger than 5 MB.", "previewHidden": True}
+    assert data["bodies"] == [{"image_base64": "QUJD", "currency": "USD"}]

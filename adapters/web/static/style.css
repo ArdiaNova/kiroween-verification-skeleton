@@ -204,6 +204,10 @@ button {
   cursor: pointer;
 }
 
+#camera-button {
+  margin-top: 0.5rem;
+}
+
 button.primary {
   border-color: var(--color-accent);
   background: var(--color-accent);

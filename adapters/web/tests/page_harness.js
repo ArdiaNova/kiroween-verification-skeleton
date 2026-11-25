@@ -339,6 +339,25 @@ scenarios.live_reading_needs_input = async () => {
   return { neither, both, startRequests: page.requests.filter((request) => request.path.endsWith("/start")).length };
 };
 
+scenarios.taking_a_photo_uses_the_photo_input = async () => {
+  const page = await startPage({ override: { ...liveOverride } });
+  let opened = 0;
+  page.el("camera").click = () => { opened += 1; };
+  await fire(page.el("camera-button"), "click");
+  const shot = { name: "image.jpg", type: "image/jpeg", size: 10, dataUrl: "data:image/jpeg;base64,QUJD" };
+  page.el("camera").files = [shot];
+  await fire(page.el("camera"), "change");
+  const moved = { opened, photoFiles: page.el("photo").files.length, cameraValue: page.el("camera").value,
+    previewHidden: page.el("photo-preview").hidden };
+  page.el("camera").files = [{ name: "big.jpg", type: "image/jpeg", size: 6 * 1024 * 1024, dataUrl: "data:image/jpeg;base64,QUJD" }];
+  await fire(page.el("camera"), "change");
+  const refused = { notice: page.el("notice").textContent, previewHidden: page.el("photo-preview").hidden };
+  page.el("camera").files = [shot];
+  await fire(page.el("camera"), "change");
+  await fire(page.el("receipt-form"), "submit");
+  const bodies = page.requests.filter((request) => request.path === "/receipt_checker/start").map((request) => request.body);
+  return { moved, refused, bodies };
+};
 scenarios.live_reading_a_photo = async () => {
   const page = await startPage({ override: { ...liveOverride } });
   page.el("photo").files = [{ name: "a.png", type: "image/png", size: 10, dataUrl: "data:image/png;base64,QUJD" }];
