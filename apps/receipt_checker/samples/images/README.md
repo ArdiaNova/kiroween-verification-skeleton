@@ -6,7 +6,7 @@ Make them again with `python3 -m apps.receipt_checker.samples.render_images` (US
 
 ## USD pictures (`usd/`)
 
-Upload with the currency choice on "Not sure" or "USD". Read each one with "Read receipt", then check the findings.
+Upload with the currency choice on "USD" (the default). Read each one with "Read receipt", then check the findings.
 
 | Picture | Expected findings |
 |---|---|
@@ -26,7 +26,7 @@ Each case was run through the real Gemini reading and the rules before these pic
 
 ## IDR pictures (`idr/`)
 
-Upload with the currency choice on "Not sure" or "IDR".
+Switch the currency choice to "IDR" before uploading.
 
 | Picture | Expected result |
 |---|---|

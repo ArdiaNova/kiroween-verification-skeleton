@@ -13,7 +13,7 @@ Built for the Kiroween hackathon. Specs, steering, and hooks are in `.kiro/`.
 | Folder | What it is |
 |---|---|
 | `core/` | The generic pipeline: extract, verify, review session, storage, rate limits, model clients. No receipt or code logic. |
-| `apps/receipt_checker/` | App 1. Reads receipts (IDR and USD) and checks the numbers. The main demo. |
+| `apps/receipt_checker/` | App 1. Reads receipts (USD and IDR) and checks the numbers. The main demo. |
 | `apps/repo_necromancer/` | App 2. Reads a Python function and its description, turns the claims into Hypothesis tests, and runs them in a Docker sandbox. |
 | `packs/_template/` | A starter Domain Pack to copy for a new app. |
 | `adapters/web/` | FastAPI app and a mobile-first page. |
@@ -80,7 +80,7 @@ Open `http://127.0.0.1:8000`. `uvicorn` is a project dependency, so the install 
 Below the review window, the main page shows a ledger: a spreadsheet of approved receipts, one row per item, oldest first. It is read-only.
 
 - Rows appear only after you press Approve. Pending and rejected reviews add nothing. The new rows are highlighted, scrolled into view, and announced to screen readers.
-- Totals per currency (IDR and USD are never added together) and a per-product summary sit under the table. They update after every Approve and on page load.
+- Totals per currency (USD and IDR are never added together) and a per-product summary sit under the table. They update after every Approve and on page load.
 - "Load demo data" fills the sheet with demo receipts, so it works in samples-only mode. A banner marks demo data. "Show my receipts" switches back.
 - "Download CSV" exports the sheet (`/api/erp/export/ledger.csv`, or `.json`). Cells that start with a formula character are prefixed with `'`.
 - "Audit" on a receipt's first row opens that record in the ERP dashboard.
@@ -118,7 +118,7 @@ Every rule has an example test and a Hypothesis property test. Core tests use a 
 
 ## Supported currencies
 
-Receipt Checker supports **IDR** and **USD**. The default is USD when a receipt shows no currency. A receipt in any other currency is rejected with a clear error, and amounts are never converted or relabeled. Rules round every amount to the currency's minor unit (IDR: 0 decimals, USD: 2) before comparing, and never compare records of different currencies.
+Receipt Checker supports **USD** and **IDR**. On the web page the currency choice shows USD first and selected, then IDR. Every live read sends the choice as a hint. The printed currency wins when the receipt clearly shows one, and USD is used when a receipt shows no currency and no choice is given (Telegram). A receipt in any other currency is rejected with a clear error, and amounts are never converted or relabeled. Rules round every amount to the currency's minor unit (USD: 2 decimals, IDR: 0) before comparing, and never compare records of different currencies.
 
 ## Sample data
 

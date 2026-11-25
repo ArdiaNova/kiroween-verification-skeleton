@@ -146,7 +146,7 @@ The ledger is the section "Your ledger" at the bottom of the main page. It shows
 - [ ] **L4A.1** [Terminal 1] Restart the server (start A). [Browser] Reload the page. Expect: "No approved receipts yet." and a "Load demo data" button. Do: load a sample (do not approve). Expect: no row. Reject it. Expect: still no row.
 - [ ] **L4A.2** [Browser] Do: approve "Clean usd". Expect: three rows appear at the bottom of the ledger, each with a "New" marker and a highlight. The page scrolls to the first new row.
 - [ ] **L4A.3** Do: approve "Clean idr", then "Clean usd" again. Expect: new rows always go to the bottom, the "#" column runs 1, 2, 3 ... without gaps, and only the rows just added are marked "New".
-- [ ] **L4A.4** Expect, under the table: "Totals per currency" with one line for IDR and one for USD, each with its own total, receipt count and item count. IDR and USD are never added together. The product tables ("Products in IDR", "Products in USD") are separate too.
+- [ ] **L4A.4** Expect, under the table: "Totals per currency" with one line each for USD and IDR (listed by currency code, so IDR is shown first), each with its own total, receipt count and item count. USD and IDR are never added together. The product tables ("Products in USD", "Products in IDR") are separate too.
 - [ ] **L4A.5** Do: load a sample, change the Store and one item name, press "Save changes", then "Approve". Expect: the ledger shows your edited values, not the original ones.
 - [ ] **L4A.6** Do: press "Load demo data". Expect: the ledger fills with demo rows, a notice says "Demo data. These are not your receipts.", and a "Show my receipts" button appears. Press "Show my receipts". Expect: your own rows return and the notice is gone. Press "Load demo data" again. Expect: the same demo rows, no doubles.
 - [ ] **L4A.7** Do: press "Download CSV" (with your own rows, then with demo data). Expect: files `erp-ledger-real.csv` and `erp-ledger-demo.csv`. Open one: the first line is `source,row,record_id,date,date_estimated,store,item,quantity,unit_price,line_total,currency`. If you set a Store to `=1+1` before approving, the CSV shows `'=1+1`.
@@ -171,7 +171,7 @@ The ledger is the section "Your ledger" at the bottom of the main page. It shows
 - [ ] **E4B.1** Expect: the title "What your system receives", a line saying it is read-only and not a real ERP, and a link "Back to the receipt checker" that works.
 - [ ] **E4B.2** [Terminal 1] Restart the server first (empty data). [Browser] Expect: "My approved receipts" is selected, and the page says "No approved receipts yet. ..." with a "View demo data" button.
 - [ ] **E4B.3** Do: press "Load demo data". Expect: a notice "Demo data ready: 10 added, 10 in total.", "Demo data" becomes selected, and a dashed box says "Demo data. These receipts are made up from the bundled samples...". Press it again. Expect: "0 added, 10 in total."
-- [ ] **E4B.4** Expect: the receipts table lists 10 receipts (6 IDR, 4 USD) with store, date, total, currency and number of audit entries. IDR and USD have separate totals.
+- [ ] **E4B.4** Expect: the receipts table lists 10 receipts (4 USD, 6 IDR) with store, date, total, currency and number of audit entries. USD and IDR have separate totals.
 - [ ] **E4B.5** Expect: the products table shows each item per currency with average price, last price, total quantity and purchases. "Nasi goreng" (IDR) has 6 purchases.
 - [ ] **E4B.6** Do: press "View movement" on Nasi goreng. Expect: a line chart going up and a table (date, quantity, unit price, store), oldest first.
 - [ ] **E4B.7** Do: press "View audit" on the IDR receipts one by one. Expect: one of them shows an edit of `total` from a number 10 times too big to the right one, with the time of the edit. The others show only the extraction.
@@ -402,7 +402,7 @@ Needs section 9 working.
 - [ ] **K13.11** **Review expiry.** Pending reviews disappear after 30 minutes.
 - [ ] **K13.12** **Audio.** Only the Telegram bot takes voice, and it does not show the transcript.
 - [ ] **K13.13** **Old records.** Records saved before the date became optional are still compared by the duplicate rule. New receipts without a date are never matched as duplicates.
-- [ ] **K13.14** **Other currencies.** Only IDR and USD are accepted. EUR, SGD, MYR, GBP and others are rejected. A model can still misread a symbol.
+- [ ] **K13.14** **Other currencies.** Only USD and IDR are accepted. EUR, SGD, MYR, GBP and others are rejected. A model can still misread a symbol.
 - [ ] **K13.15** **Date entry.** The Date box accepts only a full date and time with a zone (`2026-03-04T14:30:00+07:00` or `...Z`). `2099-05-30` and `30 May 2099` are rejected, and `2099` is read as seconds after 1970. There is no hint under the box.
 - [ ] **K13.16** **Start A forgets.** In start A, approved receipts live only until the server stops. The ledger and `/erp` are empty after every restart.
 - [ ] **K13.17** **Two views of the same data.** The ledger at the bottom of the main page and the `/erp` page show the same approved receipts. The ledger shows items; `/erp` also shows movement and audit.
