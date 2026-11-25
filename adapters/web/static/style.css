@@ -224,6 +224,69 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* 3D buttons: a raised edge below, a lift on hover, pressed down on click. The edge uses
+   the theme border color (or a darker shade on filled buttons), so it works in both themes. */
+button,
+input[type="file"]::file-selector-button {
+  box-shadow: 0 4px 0 var(--color-border), 0 6px 10px rgba(0, 0, 0, 0.18);
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+input[type="file"]::file-selector-button {
+  min-height: calc(var(--touch-target) - 1rem);
+  margin-right: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover:not(:disabled),
+input[type="file"]:hover::file-selector-button {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--color-border), 0 10px 16px rgba(0, 0, 0, 0.25);
+  filter: brightness(1.08);
+}
+button:active:not(:disabled),
+input[type="file"]:active::file-selector-button {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--color-border), 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+button.primary {
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 6px 10px rgba(0, 0, 0, 0.18);
+}
+button.primary:hover:not(:disabled) {
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 10px 16px rgba(0, 0, 0, 0.25);
+}
+button.primary:active:not(:disabled) {
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+button.danger {
+  box-shadow: 0 4px 0 var(--severity-error), 0 6px 10px rgba(0, 0, 0, 0.18);
+}
+button.danger:hover:not(:disabled) {
+  box-shadow: 0 6px 0 var(--severity-error), 0 10px 16px rgba(0, 0, 0, 0.25);
+}
+button.danger:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--severity-error), 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+button:disabled {
+  box-shadow: 0 2px 0 var(--color-border);
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  input[type="file"]::file-selector-button {
+    transition: none;
+  }
+  button:hover:not(:disabled),
+  button:active:not(:disabled) {
+    transform: none;
+  }
+}
+
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,

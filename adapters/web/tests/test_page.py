@@ -319,8 +319,9 @@ def test_problem_colors_are_fixed_values_that_no_theme_variable_can_change() -> 
 
 
 def test_the_layout_is_mobile_first() -> None:
-    queries = re.findall(r"@media\s*([^{]+)\{", CSS)
-    assert queries and all(q.strip().startswith("(min-width:") for q in queries)  # only min-width: small screens are the base
+    queries = [q.strip() for q in re.findall(r"@media\s*([^{]+)\{", CSS)]
+    layout = [q for q in queries if q != "(prefers-reduced-motion: reduce)"]  # motion, not layout
+    assert layout and all(q.startswith("(min-width:") for q in layout)  # only min-width: small screens are the base
     assert "max-width: 40rem;" in CSS and "box-sizing: border-box" in CSS
 
 
