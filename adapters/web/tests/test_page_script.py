@@ -301,7 +301,7 @@ def test_a_photo_is_previewed_and_sent_as_base64_without_the_data_prefix(report)
 
 def test_a_photo_of_the_wrong_type_or_size_is_refused_at_once_and_cleared(report) -> None:
     data = report["a_wrong_photo_is_refused_at_once"]
-    assert [r["notice"] for r in data["results"]] == ["Use a PNG, JPEG or WebP photo.", "The photo is larger than 5 MB.", "Use a PNG, JPEG or WebP photo."]
+    assert [r["notice"] for r in data["results"]] == ["Use a PNG, JPEG or WebP photo.", "Use a PNG, JPEG or WebP photo."]
     assert all(r["filesLeft"] == 0 and r["previewHidden"] is True for r in data["results"])
     assert data["requests"] == ["GET /health", "GET /receipt_checker/samples"]
 
@@ -459,8 +459,26 @@ def test_saving_rejecting_and_restarting_dispatch_nothing(report) -> None:
     assert any(r.endswith("/reject") for r in data["requests"])
 
 
-def test_take_a_photo_goes_through_the_same_checks_and_request_as_an_upload(report) -> None:
-    data = report["taking_a_photo_uses_the_photo_input"]
-    assert data["moved"] == {"opened": 1, "photoFiles": 1, "cameraValue": "", "previewHidden": False}
-    assert data["refused"] == {"notice": "The photo is larger than 5 MB.", "previewHidden": True}
-    assert data["bodies"] == [{"image_base64": "QUJD", "currency": "USD"}]
+def test_the_camera_button_shows_only_on_a_touch_screen(report) -> None:
+    assert report["the_camera_button_shows_only_on_a_touch_screen"] == {"laptop": True, "phone": False, "unknown": True}
+
+
+def test_a_large_camera_photo_is_shrunk_to_a_jpeg_and_sent(report) -> None:
+    data = report["taking_a_photo_is_shrunk_and_sent"]
+    assert data["shot"] == {"opened": 1, "noticeHidden": True, "previewHidden": False, "shrunk": [{"width": 2000, "height": 1500}]}
+    assert data["bodies"] == [{"image_base64": "U01BTEw=", "currency": "USD"}]
+
+
+def test_a_heic_camera_photo_is_sent_as_jpeg(report) -> None:
+    data = report["a_heic_camera_photo_becomes_jpeg"]
+    assert data["shrunk"] == 1 and data["bodies"] == [{"image_base64": "U01BTEw=", "currency": "USD"}]
+
+
+def test_a_photo_that_cannot_be_decoded_is_refused_and_cleared(report) -> None:
+    data = report["a_photo_that_cannot_be_decoded_is_refused"]
+    assert data == {"notice": "The photo could not be read.", "previewHidden": True, "cameraValue": ""}
+
+
+def test_a_small_photo_is_sent_unchanged(report) -> None:
+    data = report["a_small_photo_is_sent_unchanged"]
+    assert data["shrunk"] == 0 and data["bodies"] == [{"image_base64": "QUJD", "currency": "USD"}]

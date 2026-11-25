@@ -243,7 +243,11 @@ def test_every_button_and_form_on_the_page_is_wired_by_the_script() -> None:
 
 def test_the_script_uses_the_servers_limits_and_image_types() -> None:
     assert f"{MAX_IMAGE_BYTES // (1024 * 1024)} * 1024 * 1024" in JS and "5 MB" in JS
-    assert set(re.findall(r'"(image/[a-z]+)"', JS)) == {"image/png", "image/jpeg", "image/webp"}
+    sent = re.search(r"const IMAGE_TYPES = \[([^\]]*)\]", JS).group(1)
+    assert set(re.findall(r'"(image/[a-z]+)"', sent)) == {"image/png", "image/jpeg", "image/webp"}
+    converted = re.search(r"const CAMERA_TYPES = \[([^\]]*)\]", JS).group(1)  # turned into JPEG, never sent
+    assert set(re.findall(r'"(image/[a-z]+)"', converted)) == {"image/heic", "image/heif"}
+    assert '"image/jpeg", 0.85' in JS  # the shrunk photo is a JPEG
     assert PAGE.by_id("photo")["attrs"]["accept"].split(",") == ["image/png", "image/jpeg", "image/webp"]
 
 
@@ -415,4 +419,6 @@ def test_there_is_a_pack_chooser_in_the_first_section_that_starts_hidden() -> No
 def test_take_a_photo_opens_the_back_camera_and_accepts_the_same_types() -> None:
     camera = PAGE.by_id("camera")["attrs"]
     assert camera["type"] == "file" and camera["capture"] == "environment" and "hidden" in camera
-    assert camera["accept"] == PAGE.by_id("photo")["attrs"]["accept"] == "image/png,image/jpeg,image/webp"
+    assert camera["accept"] == "image/*"  # the page turns HEIC and large photos into a JPEG
+    assert PAGE.by_id("photo")["attrs"]["accept"] == "image/png,image/jpeg,image/webp"
+    assert "hidden" in PAGE.by_id("camera-button")["attrs"]  # shown by the script on touch screens only

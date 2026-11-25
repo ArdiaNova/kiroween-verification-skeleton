@@ -6,6 +6,8 @@
 (function () {
   const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
   const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+  const CAMERA_TYPES = ["image/heic", "image/heif"]; // some phones save camera photos like this
+  const MAX_PHOTO_SIDE = 2000; // pixels on the long side after shrinking, enough to read a receipt
   const SEVERITIES = {
     error: { symbol: "\u2716", label: "Error" },
     warning: { symbol: "\u25B2", label: "Warning" },
@@ -53,7 +55,7 @@
   }
   const BUTTON_IDS = ["read-button", "sample-button", "save-button", "approve-button", "reject-button", "restart-button"]; // the theme button is never disabled
 
-  const state = { pack: null, live: false, busy: false, reviewId: null, fields: [], samples: new Map(), previewUrl: null };
+  const state = { pack: null, live: false, busy: false, reviewId: null, fields: [], samples: new Map(), previewUrl: null, photo: null };
   let fieldCounter = 0;
 
   const $ = (id) => document.getElementById(id);
@@ -198,7 +200,7 @@
   async function buildStartBody() {
     const words = profile();
     const text = $("text").value.trim();
-    const file = words.photo ? $("photo").files[0] : undefined;
+    const file = words.photo ? (state.photo || $("photo").files[0]) : undefined;
     if (text && file) throw new Error("Use either a photo or text, not both.");
     if (!text && !file) throw new Error(words.noInput);
     const body = {};
@@ -307,6 +309,7 @@
   function clearPreview() {
     if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
     state.previewUrl = null;
+    state.photo = null;
     $("photo-preview").hidden = true;
   }
 
@@ -405,29 +408,71 @@
     showSamplePreview();
   }
 
-  // The camera input only opens the phone camera. Its photo moves into the photo input,
-  // so the checks, the preview and the request are the same for both.
-  function onCameraChange() {
-    const camera = $("camera");
-    if (!camera.files || camera.files.length === 0) return;
-    $("photo").files = camera.files;
-    camera.value = "";
-    onPhotoChange();
+  // A phone camera photo is often larger than 5 MB, or saved as HEIC. Such a photo is
+  // drawn smaller on a canvas and sent as JPEG. A photo that is fine already is sent as is.
+  function needsShrinking(file) {
+    const allowedType = IMAGE_TYPES.indexOf(file.type) >= 0;
+    return (allowedType && file.size > MAX_IMAGE_BYTES) || CAMERA_TYPES.indexOf(file.type) >= 0;
+  }
+
+  function loadImage(url) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error("The photo could not be read."));
+      image.src = url;
+    });
+  }
+
+  async function shrinkPhoto(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const image = await loadImage(url);
+      const scale = Math.min(1, MAX_PHOTO_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+      if (!blob) throw new Error("The photo could not be read.");
+      return new File([blob], "photo.jpg", { type: "image/jpeg" });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  async function usePhoto(file, input) {
+    clearPreview();
+    if (!file) return;
+    try {
+      const photo = needsShrinking(file) ? await shrinkPhoto(file) : file;
+      const problem = imageProblem(photo);
+      if (problem) throw new Error(problem);
+      state.photo = photo;
+      state.previewUrl = URL.createObjectURL(photo);
+      $("photo-preview").src = state.previewUrl;
+      $("photo-preview").hidden = false;
+    } catch (error) {
+      input.value = "";
+      showNotice(error.message, "error");
+    }
   }
 
   function onPhotoChange() {
-    clearPreview();
-    const file = $("photo").files[0];
-    if (!file) return;
-    const problem = imageProblem(file);
-    if (problem) {
-      $("photo").value = "";
-      showNotice(problem, "error");
-      return;
-    }
-    state.previewUrl = URL.createObjectURL(file);
-    $("photo-preview").src = state.previewUrl;
-    $("photo-preview").hidden = false;
+    return usePhoto($("photo").files[0], $("photo"));
+  }
+
+  function onCameraChange() {
+    const camera = $("camera");
+    const file = camera.files && camera.files[0];
+    $("photo").value = ""; // the camera photo replaces any picked file
+    return usePhoto(file, camera);
+  }
+
+  // "Take a photo" only makes sense on a touch screen. A laptop already has the file picker.
+  function showCameraButton() {
+    const touch = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+    $("camera-button").hidden = !touch;
   }
 
   // ---- choosing a pack ---------------------------------------------------------------------------------
@@ -485,6 +530,7 @@
 
   async function init() {
     wire();
+    showCameraButton();
     refreshButtons();
     const health = await api("GET", "/health");
     state.live = health.live_extraction === true;

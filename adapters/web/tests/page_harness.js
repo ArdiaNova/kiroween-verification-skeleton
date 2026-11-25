@@ -85,7 +85,15 @@ function buildPage() {
     getElementById: (id) => page.byId.get(id) || null,
     getElementsByName: (name) => page.byName.get(name) || [],
     dispatchEvent: (event) => { page.events.push({ type: event.type, detail: event.detail }); return true; },
-    createElement: (tag) => { page.created.push(tag); return new Element(tag, page); },
+    createElement: (tag) => {
+      page.created.push(tag);
+      const element = new Element(tag, page);
+      if (tag === "canvas") {
+        element.getContext = () => ({ drawImage: (image, x, y, width, height) => page.shrunk.push({ width, height }) });
+        element.toBlob = (done, type) => setImmediate(() => done({ size: 400 * 1024, type, dataUrl: "data:image/jpeg;base64,U01BTEw=" }));
+      }
+      return element;
+    },
   };
   page.el = (id) => page.byId.get(id);
   return page;
@@ -113,6 +121,20 @@ async function startPage(options) {
     readAsDataURL(file) { setImmediate(() => { this.result = file.dataUrl; this.onload(); }); }
   }
   const windowStub = { confirm: () => options.confirm !== false };
+  if (options.touch !== undefined) windowStub.matchMedia = (query) => ({ matches: options.touch && query === "(pointer: coarse)" });
+  // A photo "decodes" unless its blob URL says broken. The canvas makes a small JPEG.
+  page.shrunk = [];
+  class FakeImage {
+    set src(url) {
+      setImmediate(() => {
+        if (url.indexOf("broken") >= 0) { this.onerror(); return; }
+        this.naturalWidth = 4000; this.naturalHeight = 3000; this.onload();
+      });
+    }
+  }
+  class FakeFile {
+    constructor(parts, name, init) { this.name = name; this.type = init.type; this.size = parts[0].size; this.dataUrl = parts[0].dataUrl; }
+  }
   page.window = windowStub;
   const context = {
     document: page.document,
@@ -120,7 +142,10 @@ async function startPage(options) {
     fetch: fetchStub,
     FileReader: FakeReader,
     CustomEvent: class CustomEvent { constructor(type, init) { this.type = type; this.detail = init ? init.detail : null; } },
-    URL: { createObjectURL: () => "blob:test", revokeObjectURL: () => {} },
+    URL: { createObjectURL: (file) => (file && file.broken ? "blob:broken" : "blob:test"), revokeObjectURL: () => {} },
+    Image: FakeImage,
+    File: FakeFile,
+    Math,
     console,
   };
   page.fetchOverride = (key, answer) => { overrides[key] = answer; };
@@ -339,24 +364,43 @@ scenarios.live_reading_needs_input = async () => {
   return { neither, both, startRequests: page.requests.filter((request) => request.path.endsWith("/start")).length };
 };
 
-scenarios.taking_a_photo_uses_the_photo_input = async () => {
-  const page = await startPage({ override: { ...liveOverride } });
+scenarios.the_camera_button_shows_only_on_a_touch_screen = async () => {
+  const laptop = await startPage({ override: { ...liveOverride }, touch: false });
+  const phone = await startPage({ override: { ...liveOverride }, touch: true });
+  const unknown = await startPage({ override: { ...liveOverride } });
+  return { laptop: laptop.el("camera-button").hidden, phone: phone.el("camera-button").hidden, unknown: unknown.el("camera-button").hidden };
+};
+scenarios.taking_a_photo_is_shrunk_and_sent = async () => {
+  const page = await startPage({ override: { ...liveOverride }, touch: true });
   let opened = 0;
   page.el("camera").click = () => { opened += 1; };
   await fire(page.el("camera-button"), "click");
-  const shot = { name: "image.jpg", type: "image/jpeg", size: 10, dataUrl: "data:image/jpeg;base64,QUJD" };
-  page.el("camera").files = [shot];
+  page.el("camera").files = [{ name: "IMG_0001.jpg", type: "image/jpeg", size: 9 * 1024 * 1024, dataUrl: "data:image/jpeg;base64,QklH" }];
   await fire(page.el("camera"), "change");
-  const moved = { opened, photoFiles: page.el("photo").files.length, cameraValue: page.el("camera").value,
-    previewHidden: page.el("photo-preview").hidden };
-  page.el("camera").files = [{ name: "big.jpg", type: "image/jpeg", size: 6 * 1024 * 1024, dataUrl: "data:image/jpeg;base64,QUJD" }];
-  await fire(page.el("camera"), "change");
-  const refused = { notice: page.el("notice").textContent, previewHidden: page.el("photo-preview").hidden };
-  page.el("camera").files = [shot];
-  await fire(page.el("camera"), "change");
+  const shot = { opened, noticeHidden: page.el("notice").hidden, previewHidden: page.el("photo-preview").hidden, shrunk: page.shrunk.slice() };
   await fire(page.el("receipt-form"), "submit");
   const bodies = page.requests.filter((request) => request.path === "/receipt_checker/start").map((request) => request.body);
-  return { moved, refused, bodies };
+  return { shot, bodies };
+};
+scenarios.a_heic_camera_photo_becomes_jpeg = async () => {
+  const page = await startPage({ override: { ...liveOverride }, touch: true });
+  page.el("camera").files = [{ name: "IMG_0002.HEIC", type: "image/heic", size: 2 * 1024 * 1024 }];
+  await fire(page.el("camera"), "change");
+  await fire(page.el("receipt-form"), "submit");
+  return { shrunk: page.shrunk.length, bodies: page.requests.filter((request) => request.path === "/receipt_checker/start").map((request) => request.body) };
+};
+scenarios.a_photo_that_cannot_be_decoded_is_refused = async () => {
+  const page = await startPage({ override: { ...liveOverride }, touch: true });
+  page.el("camera").files = [{ name: "bad.jpg", type: "image/jpeg", size: 9 * 1024 * 1024, broken: true }];
+  await fire(page.el("camera"), "change");
+  return { notice: page.el("notice").textContent, previewHidden: page.el("photo-preview").hidden, cameraValue: page.el("camera").value };
+};
+scenarios.a_small_photo_is_sent_unchanged = async () => {
+  const page = await startPage({ override: { ...liveOverride } });
+  page.el("photo").files = [{ name: "a.jpg", type: "image/jpeg", size: 1024, dataUrl: "data:image/jpeg;base64,QUJD" }];
+  await fire(page.el("photo"), "change");
+  await fire(page.el("receipt-form"), "submit");
+  return { shrunk: page.shrunk.length, bodies: page.requests.filter((request) => request.path === "/receipt_checker/start").map((request) => request.body) };
 };
 scenarios.live_reading_a_photo = async () => {
   const page = await startPage({ override: { ...liveOverride } });
@@ -370,7 +414,7 @@ scenarios.live_reading_a_photo = async () => {
 scenarios.a_wrong_photo_is_refused_at_once = async () => {
   const page = await startPage({ override: { ...liveOverride } });
   const results = [];
-  for (const file of [{ name: "a.gif", type: "image/gif", size: 10 }, { name: "big.png", type: "image/png", size: 5 * 1024 * 1024 + 1 }, { name: "x", type: "", size: 5 }]) {
+  for (const file of [{ name: "a.gif", type: "image/gif", size: 10 }, { name: "x", type: "", size: 5 }]) {
     page.el("photo").files = [file];
     await fire(page.el("photo"), "change");
     results.push({ notice: page.el("notice").textContent, filesLeft: page.el("photo").files.length, previewHidden: page.el("photo-preview").hidden });
