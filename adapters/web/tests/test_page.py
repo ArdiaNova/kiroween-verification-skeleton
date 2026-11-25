@@ -87,7 +87,7 @@ IDS = [e["attrs"]["id"] for e in PAGE.elements if "id" in e["attrs"]]
 def test_the_page_is_served_at_the_root_as_html(web: TestClient) -> None:
     response = web.get("/")
     assert response.status_code == 200 and response.headers["content-type"] == "text/html; charset=utf-8"
-    assert response.text == HTML and '<html lang="en">' in response.text
+    assert response.text == HTML and '<html lang="en" data-theme="halloween">' in response.text
     assert PAGE.find("meta", name="viewport")[0]["attrs"]["content"] == "width=device-width, initial-scale=1"
     assert PAGE.find("title")[0]["text"] == "Receipt Checker"
 
@@ -163,7 +163,7 @@ def test_the_buttons_are_there_with_their_labels() -> None:
         "approve-button": "Approve",
         "reject-button": "Reject",
         "restart-button": "Add another receipt",
-        "theme-button": "Halloween theme: off",
+        "theme-button": "Halloween theme: on",
         "ledger-demo-button": "Load demo data",
         "ledger-source-button": "Show my receipts",
     }
@@ -393,7 +393,7 @@ def test_no_other_mascot_file_is_served(web: TestClient, path: str) -> None:
 def test_the_page_has_a_mascot_in_its_idle_state_and_a_theme_toggle() -> None:
     mascot = PAGE.by_id("mascot")
     assert mascot["attrs"]["src"] == "/static/mascot/idle.svg" and mascot["attrs"]["alt"]
-    assert PAGE.by_id("theme-button")["attrs"]["aria-pressed"] == "false"
+    assert PAGE.by_id("theme-button")["attrs"]["aria-pressed"] == "true"  # Halloween is the default
 
 
 def test_the_error_icon_and_red_do_not_depend_on_the_theme() -> None:

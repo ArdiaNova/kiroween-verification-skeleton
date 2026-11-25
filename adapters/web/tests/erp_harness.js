@@ -71,11 +71,13 @@ function buildPage() {
     if ("href" in attributes) element.attributes.href = attributes.href;
     if ("aria-pressed" in attributes) element.attributes["aria-pressed"] = attributes["aria-pressed"];
     if ("role" in attributes) element.attributes.role = attributes.role;
-    if (element.id === "theme-button") element._text = "Halloween theme: off";
+    if (element.id === "theme-button") element._text = "Halloween theme: on";
     if (element.id) page.byId.set(element.id, element);
     if (element.name) page.byName.set(element.name, (page.byName.get(element.name) || []).concat(element));
   }
   const root = new Element("html", page);
+  const htmlTag = /<html\b([^>]*)>/.exec(html);
+  if (htmlTag) for (const [name, value] of Object.entries(parseAttributes(htmlTag[1]))) root.setAttribute(name, value);
   page.document = {
     documentElement: root,
     readyState: "complete",

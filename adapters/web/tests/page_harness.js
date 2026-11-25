@@ -71,12 +71,15 @@ function buildPage() {
     element.name = attributes.name || "";
     element.src = attributes.src || "";
     if ("alt" in attributes) element.attributes.alt = attributes.alt;
+    if ("aria-pressed" in attributes) element.attributes["aria-pressed"] = attributes["aria-pressed"];
     element.checked = "checked" in attributes;
     if ("value" in attributes) element._value = attributes.value;
     if (element.id) page.byId.set(element.id, element);
     if (element.name) page.byName.set(element.name, (page.byName.get(element.name) || []).concat(element));
   }
   const root = new Element("html", page);
+  const htmlTag = /<html\b([^>]*)>/.exec(html);
+  if (htmlTag) for (const [name, value] of Object.entries(parseAttributes(htmlTag[1]))) root.setAttribute(name, value);
   page.document = {
     documentElement: root,
     getElementById: (id) => page.byId.get(id) || null,

@@ -87,7 +87,7 @@ def test_the_main_heading_is_what_your_system_receives_and_the_page_says_it_is_n
 def test_there_is_a_link_back_to_the_receipt_checker_and_a_viewport_meta_tag() -> None:
     assert PAGE.by_id("back-link")["attrs"]["href"] == "/"
     assert PAGE.find("meta", name="viewport")[0]["attrs"]["content"] == "width=device-width, initial-scale=1"
-    assert '<html lang="en">' in HTML
+    assert '<html lang="en" data-theme="halloween">' in HTML
 
 
 def test_the_page_loads_the_shared_style_sheet_before_its_own_and_one_deferred_script() -> None:
@@ -152,7 +152,7 @@ def test_the_demo_banner_the_live_region_and_the_focusable_headings_are_there() 
         assert PAGE.by_id(heading)["tag"] == "h2" and PAGE.by_id(heading)["attrs"]["tabindex"] == "-1"
     for section in ("movement-section", "audit-section"):
         assert "hidden" in PAGE.by_id(section)["attrs"]  # shown only after the visitor chooses a product or a receipt
-    assert PAGE.by_id("theme-button")["attrs"]["aria-pressed"] == "false"
+    assert PAGE.by_id("theme-button")["attrs"]["aria-pressed"] == "true"  # Halloween is the default
 
 
 def test_the_radio_choices_are_labelled_and_the_real_source_is_the_default() -> None:
@@ -436,8 +436,8 @@ def test_errors_are_announced_in_the_live_region_as_alerts(report) -> None:
 @NEEDS_NODE
 def test_the_theme_button_switches_to_halloween_and_back_without_a_request(report) -> None:
     data = report["the_theme_button_toggles_without_a_request"]
-    assert data["on"] == {"theme": "halloween", "label": "Halloween theme: on", "pressed": "true"}
-    assert data["off"] == {"theme": "plain", "label": "Halloween theme: off", "pressed": "false"} and data["extraRequests"] == 0
+    assert data["on"] == {"theme": "plain", "label": "Halloween theme: off", "pressed": "false"}  # starts on, first press turns it off
+    assert data["off"] == {"theme": "halloween", "label": "Halloween theme: on", "pressed": "true"} and data["extraRequests"] == 0
 
 
 @NEEDS_NODE

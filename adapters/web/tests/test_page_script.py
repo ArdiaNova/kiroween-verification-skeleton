@@ -353,9 +353,9 @@ def test_the_mascot_follows_the_findings_after_an_edit(report, captured) -> None
 
 def test_the_theme_button_switches_to_halloween_and_back_without_a_request(report) -> None:
     data = report["the_theme_button_switches_modes_and_back"]
-    assert [s["theme"] for s in data["states"]] == [None, "halloween", "plain"]
-    assert [s["pressed"] for s in data["states"]] == [None, "true", "false"]
-    assert [s["label"] for s in data["states"]][1:] == ["Halloween theme: on", "Halloween theme: off"]
+    assert [s["theme"] for s in data["states"]] == ["halloween", "plain", "halloween"]
+    assert [s["pressed"] for s in data["states"]] == ["true", "false", "true"]
+    assert [s["label"] for s in data["states"]][1:] == ["Halloween theme: off", "Halloween theme: on"]
     assert data["requests"] == HEALTH_GETS and data["disabled"] is False
 
 

@@ -81,7 +81,7 @@ All in [Terminal 2], with no server needed.
 
 - [ ] **W2.1** [Terminal 1] Expect, before the uvicorn lines: "Live extraction is off: LLM_API_KEY is not set. Only the bundled samples run."
 - [ ] **W2.2** [Terminal 2] Do: `curl localhost:8000/health`. Expect: `{"status":"ok","live_extraction":false,"packs":["receipt_checker"]}`.
-- [ ] **W2.3** [Browser] Expect, top to bottom: the title "Receipt Checker", the ghost mascot, a "Halloween theme: off" button, a gray notice, "Add a receipt" with a currency choice (Not sure, IDR, USD), a photo input, the box "Or paste the receipt text", a "Read receipt" button, "No receipt at hand?" with a sample list and a "Try with a sample receipt" button, then the section "Your ledger".
+- [ ] **W2.3** [Browser] Expect, top to bottom: the title "Receipt Checker", the ghost mascot, a "Halloween theme: on" button (Halloween is the default look), a gray notice, "Add a receipt" with a currency choice (Not sure, IDR, USD), a photo input, the box "Or paste the receipt text", a "Read receipt" button, "No receipt at hand?" with a sample list and a "Try with a sample receipt" button, then the section "Your ledger".
 - [ ] **W2.4** [Browser] Expect: the gray notice says "Reading your own receipts is not available on this server. Try a sample receipt below." The "Read receipt" button is grayed out and does nothing when pressed. "Try with a sample receipt" works.
 - [ ] **W2.5** [Browser] Expect: there is no "What do you want to check?" choice (only one pack is on).
 - [ ] **W2.6** [Browser] Do: pick another sample in the list. Expect: its printed text appears in the gray box below the list.
@@ -116,7 +116,7 @@ While doing section 3, also check:
 
 - [ ] **W3.14** [Browser] Each finding has a badge ("✖ Error", "Warning" or "Info"), a message, and an "Evidence" line. Click "Evidence": it opens and shows the numbers.
 - [ ] **W3.15** [Browser] The mascot is alarmed when there is any finding, smiling when there is none, and waiting before a sample is loaded.
-- [ ] **W3.16** [Browser] Press "Halloween theme: off" so it says "on". The error badge keeps the same red color and cross icon.
+- [ ] **W3.16** [Browser] Press "Halloween theme: on" so it says "off", then press it again. In both looks the error badge keeps the same red color and cross icon.
 - [ ] **W3.17** [Browser] Press "Try with a sample receipt" 25 times in a row (Reject between presses is not needed). Expect: you are never blocked. Samples do not count toward the limit of 20 live requests.
 
 ## 4. Review, edit, approve, reject (start A)
@@ -156,7 +156,7 @@ The ledger is the section "Your ledger" at the bottom of the main page. It shows
 - [ ] **L4A.11** [Browser] Narrow window (under 1024 px; open dev tools with F12, press Ctrl+Shift+M and pick 375 px). Expect: the page does not scroll sideways, the table scrolls inside its own box, and buttons and links are at least 44 px high.
 - [ ] **L4A.12** [Browser] Slowly resize the window across 1024 px, both ways. Expect: it switches between the wide sheet and the scroll box with no overlap or cut-off text.
 - [ ] **L4A.13** [Browser] Narrow window, keyboard only. Expect: Tab reaches the table box (a visible outline), then the buttons and links. Arrow keys scroll the table. The header row stays visible while you scroll.
-- [ ] **L4A.14** [Browser] Turn the Halloween theme on. Expect: the table, striped rows, totals and the "New" marker stay readable. "New" is written as text, not shown by color alone.
+- [ ] **L4A.14** [Browser] In the Halloween theme (the default) and with it turned off. Expect: the table, striped rows, totals and the "New" marker stay readable. "New" is written as text, not shown by color alone.
 - [ ] **L4A.15** [Browser] With rows on screen, [Terminal 1] stop the server, then [Browser] load a sample or press "Load demo data". Expect: a red notice. When the ledger tries to reload it says "The ledger could not be refreshed." and the old rows stay on screen.
 - [ ] **L4A.16** Do in section 8 (both packs on). [Browser] Choose RepoNecromancer. Expect: the ledger section disappears. Choose Receipt Checker again: it comes back.
 - [ ] **L4A.17** Do in section 10 (with S10.4). Receipts approved as visitor `1.1.1.1` do not show in the ledger or CSV of visitor `2.2.2.2`:
@@ -178,7 +178,7 @@ The ledger is the section "Your ledger" at the bottom of the main page. It shows
 - [ ] **E4B.8** Do: click each of the four download links. Expect: files named with the source, for example `erp-records-demo.json` and `erp-products-demo.csv`.
 - [ ] **E4B.9** Do: select "My approved receipts". Expect: only receipts you approved on the main page. No demo receipts.
 - [ ] **E4B.10** [Terminal 2] Do: `curl -i -X DELETE localhost:8000/api/erp/records` and `curl -i localhost:8000/api/erp/nope`. Expect: `405` and `404`, both with `cache-control: no-store`. [Browser] The page has no edit or delete button anywhere.
-- [ ] **E4B.11** [Browser] Halloween theme on: still readable. At 375 px (see L4A.11) the tables scroll inside their own boxes.
+- [ ] **E4B.11** [Browser] The page opens in the Halloween theme. With it on and off it is readable. At 375 px (see L4A.11) the tables scroll inside their own boxes.
 - [ ] **E4B.12** Do in section 10 (with S10.4): visitor `2.2.2.2` sees none of visitor `1.1.1.1`'s receipts. `curl -s localhost:8000/api/erp/records/<id of a 1.1.1.1 record>/audit -H 'X-Forwarded-For: 2.2.2.2'` says "Record not found."
 
 ## 5. Live reading, text and options (start B)
@@ -370,7 +370,7 @@ Needs section 9 working.
 
 ## 11. Look and feel (either start)
 
-- [ ] **U11.1** [Browser] Press "Halloween theme: off". Expect: it says "on" and the colors change. Press again: back to "off". [Terminal 1] shows no request for it.
+- [ ] **U11.1** [Browser] Expect: both pages open in the Halloween theme, and the button says "Halloween theme: on". Press it: it says "off" and the colors change to the plain look. Press again: back to "on". Reloading the page starts in Halloween again. [Terminal 1] shows no request for it.
 - [ ] **U11.2** [Browser] In both themes the text is readable, and the error red and icon do not change.
 - [ ] **U11.3** [Browser] F12, Ctrl+Shift+M, 375 px wide. Expect: no sideways scrolling, buttons at least 44 px high, and tapping a text box does not zoom the page.
 - [ ] **U11.4** On a real phone, open the page (same Wi-Fi, start with `WEB_HOST=0.0.0.0`, use your laptop's address). Expect: the photo input offers both camera and photo library.
