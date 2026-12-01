@@ -6,6 +6,15 @@ a writable disk, set DATABASE_URL to a hosted database (PostgreSQL).
 
 import os
 
+from fastapi import FastAPI
+
 from adapters.web.__main__ import app_from_env
 
-app, _ctx = app_from_env(os.environ)
+
+def build_app() -> FastAPI:
+    """The app for the current environment. Vercel needs a plain `app = ...` assignment."""
+    built, _ctx = app_from_env(os.environ)
+    return built
+
+
+app = build_app()
