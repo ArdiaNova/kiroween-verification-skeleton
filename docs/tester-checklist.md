@@ -122,6 +122,8 @@ While doing section 3, also check:
 
 ## 4. Review, edit, approve, reject (start A)
 
+Samples with earlier receipts (Planted possible duplicate idr, Planted unusual price usd) show their warning without saving those earlier receipts: the ledger stays empty until you press Approve.
+
 [Browser] Use the sample "Planted line sum matches subtotal usd" unless a step says otherwise. The review is the form under the heading "Review", with the buttons "Save changes", "Approve" and "Reject".
 
 - [x] **W4.1** Expect: one text box per value, in groups (Items > Item 1 > Name, Quantity, Unit price, Line total). Empty values show the gray placeholder "(none)".
@@ -137,8 +139,10 @@ While doing section 3, also check:
 - [x] **W4.11** Do: approve "Clean usd", load it again and approve it again. Expect: both approvals succeed, and the second review shows a possible-duplicate warning before you approve.
 - [ ] **W4.12** Do: load a sample, wait more than 30 minutes, press "Approve". Expect: a red notice that the review was not found. The page still works. (Do this one last or skip it.)
 - [x] **W4.13** Date in the future. Do: type `2099-05-30T10:15:00Z` in the Date box, press "Save changes". Expect: a warning that the date is in the future.
-- [x] **W4.14** Date without time. Do: type `2099-05-30` and save. **Known (K13.15):** a red notice "... should have timezone info" and no check runs. Write down what you see.
-- [x] **W4.15** Year only and text date. Do: type `2099` and save, then `30 May 2099` and save. **Known (K13.15):** `2099` is read as 2099 seconds after 1 Jan 1970, so you get the "more than five years in the past" warning. `30 May 2099` gives a red "invalid" notice. Write down what you see.
+- [ ] **W4.14** Date without time. Do: type `2099-05-30` and save. Expect: it is read as midnight UTC (`2099-05-30T00:00:00Z`) and a warning says the date is in the future.
+- [ ] **W4.15** Year only and text date. Do: type `2099` and save, then `30 May 2099` and save. **Known (K13.15):** `2099` is read as 2099 seconds after 1 Jan 1970 (a "more than five years in the past" warning), and `30 May 2099` gives a red "invalid" notice.
+- [ ] **W4.16** In the review of "Clean usd", press "Remove item 1". Expect: the item is gone and the line-sum error appears. Press "Add item": an empty item is added at the end. Clear the Store box and save: no error, Store stays empty.
+- [ ] **W4.17** [Browser] Read a receipt live. Expect: a notice counting seconds ("Reading your receipt… 3 s") while it runs, and under the Review heading "Read by <model> in N s. The numbers were checked by rules, not by the model."
 
 ## 4A. Ledger sheet (start A)
 
@@ -269,8 +273,8 @@ For each photo, also check:
 [Terminal 1] Load the keys as in start B, then put the override in front of the start command. Do not edit `.env`.
 
 - [x] **M7.1** [Terminal 1] Start with `LLM_API_KEY=wrong .venv/bin/python -m adapters.web`. [Browser] Read a pasted **text** receipt. Expect: the review appears (DeepSeek answered). [Terminal 1] shows "Primary model failed (...). Using the backup."
-- [x] **M7.2** Same server. [Browser] Read a **photo**. Expect: a red notice that the model call failed. DeepSeek cannot read images, so there is no backup for photos.
-- [x] **M7.3** [Terminal 1] Start with `LLM_API_KEY=wrong LLM_FALLBACK_API_KEY= .venv/bin/python -m adapters.web`. [Browser] Read a text receipt. Expect: a red notice that the model call failed, naming `GeminiError`.
+- [ ] **M7.2** Same server. [Browser] Read a **photo**. Expect: a red notice "The model could not answer right now (...)". DeepSeek cannot read images. With `LLM_BACKUP_MODEL` set, the second Gemini model reads the photo instead.
+- [ ] **M7.3** [Terminal 1] Start with `LLM_API_KEY=wrong LLM_FALLBACK_API_KEY= .venv/bin/python -m adapters.web`. [Browser] Read a text receipt. Expect: a red notice "The model could not answer right now (GeminiError). Try again in a minute."
 - [x] **M7.4** [Terminal 1] Start with `LLM_FALLBACK_API_KEY=wrong .venv/bin/python -m adapters.web`. [Browser] Read a text receipt. Expect: it works normally, and [Terminal 1] shows no "Primary model failed".
 - [x] **M7.5** After approving one receipt in M7.1 and one in M7.4, [Terminal 2] run:
   ```bash
@@ -301,7 +305,7 @@ For each photo, also check:
 - [x] **R8.13** [Terminal 1] Restart with `ALLOW_FREEFORM_CODE=true` added in front. Repeat R8.12. Expect: the edited code runs and the findings match it.
 - [x] **R8.14** Free-form on. Do: enter a function with an endless loop (`while True: pass`). Expect: after about 20 seconds an error, and the page still works.
 - [x] **R8.15** Free-form on. Do: enter a function that opens a network connection or writes a file. Expect: it fails inside the sandbox. No new file in the project folder.
-- [x] **R8.16** [Terminal 2] `docker rmi repo-necromancer-sandbox:1`. [Browser] Press a RepoNecromancer sample. Expect: "The checks could not be completed." and [Terminal 1] says Docker is not available. Then rebuild the image (step 0.4).
+- [ ] **R8.16** [Terminal 2] `docker rmi repo-necromancer-sandbox:1`. [Browser] Press a RepoNecromancer sample. Expect: the recorded result with "(Recorded run: this server has no Docker sandbox.)". Edit a claim and save: "The checks could not be completed." and [Terminal 1] says Docker is not available. Then rebuild the image (step 0.4).
 - [x] **R8.17** Free-form on. Do: Source `def f(x): return abs(x)` with a claim of kind `non_negative` on `int`. Expect: "no counterexample found in 200 examples". It never says "proved".
 - [ ] **R8.18** Choose Receipt Checker again. Expect: the receipt words, photo input, currency choice and ledger return, and the text box is empty.
 - [x] **R8.19** Do: paste a description and a function in the RepoNecromancer box, press "Check function". Expect: with free-form off it is refused (as R8.12). With free-form on, claims are extracted and tested.
@@ -392,7 +396,7 @@ Needs section 9 working.
 - [ ] **P12.4** Follow `README.md` in a fresh clone. Expect: setup, run and test commands work as written.
 - [ ] **P12.5** [Files] `CREDITS.md` is accurate.
 - [ ] **P12.6** The `docs/01_*.md` to `docs/06_*.md` Devpost pages are git-ignored. Decide if they should be public.
-- [ ] **P12.7** The public demo runs with start A (no `LLM_API_KEY`) and `ENABLED_PACKS=receipt_checker`, unless that server has Docker and the sandbox image.
+- [ ] **P12.7** The public demo (Vercel) runs with `ENABLED_PACKS=receipt_checker,repo_necromancer`. RepoNecromancer shows its recorded sample runs there, because Vercel has no Docker.
 
 ## 13. Known problems (confirm, do not report as new)
 
@@ -410,7 +414,7 @@ Needs section 9 working.
 - [ ] **K13.12** **Audio.** Only the Telegram bot takes voice, and it does not show the transcript.
 - [ ] **K13.13** **Old records.** Records saved before the date became optional are still compared by the duplicate rule. New receipts without a date are never matched as duplicates.
 - [x] **K13.14** **Other currencies.** Only USD and IDR are accepted. EUR, SGD, MYR, GBP and others are rejected. A model can still misread a symbol.
-- [x] **K13.15** **Date entry.** The Date box accepts only a full date and time with a zone (`2026-03-04T14:30:00+07:00` or `...Z`). `2099-05-30` and `30 May 2099` are rejected, and `2099` is read as seconds after 1970. There is no hint under the box.
+- [ ] **K13.15** **Date entry.** The Date box accepts a full date and time with a zone, or just `YYYY-MM-DD` (read as midnight UTC). `30 May 2099` is rejected, and `2099` is read as seconds after 1970.
 - [x] **K13.16** **Start A forgets.** In start A, approved receipts live only until the server stops. The ledger and `/erp` are empty after every restart.
 - [ ] **K13.17** **Two views of the same data.** The ledger at the bottom of the main page and the `/erp` page show the same approved receipts. The ledger shows items; `/erp` also shows movement and audit.
 
