@@ -391,6 +391,7 @@
   function showSamplePreview() {
     const sample = state.samples.get($("sample-select").value);
     $("sample-preview").textContent = sample ? sample.text : "";
+    $("sample-preview").hidden = !sample; // nothing is shown until a sample is chosen
   }
 
   // Sample names end with their currency ("clean_usd", "planted_..._idr"). With a currency
@@ -411,6 +412,11 @@
     const select = $("sample-select");
     select.replaceChildren();
     state.samples = new Map();
+    if (samples.length > 0) {
+      const placeholder = make("option", "", "Choose a sample");
+      placeholder.value = "";
+      select.appendChild(placeholder);
+    }
     samples.forEach((sample) => {
       state.samples.set(sample.name, sample);
       const note = sample.expected_rejection ? " (is rejected on purpose)" : "";
@@ -418,7 +424,7 @@
       option.value = sample.name;
       select.appendChild(option);
     });
-    if (samples.length > 0) select.value = samples[0].name;
+    select.value = "";
     showSamplePreview();
   }
 

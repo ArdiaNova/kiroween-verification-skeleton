@@ -213,6 +213,13 @@ scenarios.switching_the_currency_switches_the_samples = async () => {
   await fire(document_radio(page, "USD"), "change");
   return { idr, usd: select.children.map((option) => option.value), requests: page.requestList() };
 };
+scenarios.trying_a_sample_before_choosing_one = async () => {
+  const page = await startPage({});
+  const before = { previewHidden: page.el("sample-preview").hidden, selected: page.el("sample-select").value };
+  await fire(page.el("sample-button"), "click");
+  return { before, notice: page.el("notice").textContent, role: page.el("notice").getAttribute("role"),
+    sampleRequests: page.requests.filter((request) => request.path.includes("/sample/")).length };
+};
 scenarios.choosing_a_sample_shows_its_text = async () => {
   const page = await startPage({});
   page.el("sample-select").value = names.line;
@@ -335,6 +342,7 @@ scenarios.no_samples = async () => {
 
 scenarios.a_double_click_sends_one_request = async () => {
   const page = await startPage({});
+  page.el("sample-select").value = "clean_usd";
   const handlers = page.el("sample-button").listeners.click;
   handlers.forEach((handler) => { handler({}); handler({}); });
   await settle();

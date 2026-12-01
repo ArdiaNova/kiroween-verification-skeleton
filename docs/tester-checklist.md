@@ -84,8 +84,8 @@ All in [Terminal 2], with no server needed.
 - [x] **W2.3** [Browser] Expect, top to bottom: the title "Receipt Checker", the ghost mascot, a "Halloween theme: on" button (Halloween is the default look), a gray notice, "Add a receipt" with a currency choice with USD first and selected, then IDR, a photo input (on a phone or tablet also a "Take a photo" button under it; on a laptop that button is not shown), the box "Or paste the receipt text", a "Read receipt" button, "No receipt at hand?" with a sample list and a "Try with a sample receipt" button, then the section "Your ledger".
 - [ ] **W2.4** [Browser] Expect: the gray notice says "Reading your own receipts is not available on this server. Try a sample receipt below." The "Read receipt" button is grayed out and does nothing when pressed. "Try with a sample receipt" works.
 - [x] **W2.5** [Browser] Expect: there is no "What do you want to check?" choice (only one pack is on).
-- [x] **W2.6** [Browser] Do: pick another sample in the list. Expect: its printed text appears in the gray box below the list.
-- [ ] **W2.6a** [Browser] With "USD" chosen, the sample list has only usd samples and "Unsupported currency eur". Choose "IDR": the list changes at once to only idr samples and the EUR one, and the gray box shows the first IDR sample.
+- [ ] **W2.6** [Browser] Expect at first: the sample list says "Choose a sample" and no printed text is shown. Press "Try with a sample receipt": "Choose a sample first." Do: pick a sample. Expect: its printed text appears in the gray box below the list.
+- [ ] **W2.6a** [Browser] With "USD" chosen, the sample list has only usd samples and "Unsupported currency eur". Choose "IDR": the list changes at once to only idr samples and the EUR one, back on "Choose a sample" with no printed text shown.
 - [x] **W2.7** [Terminal 2] Do: `curl -i localhost:8000/nope/samples`. Expect: `HTTP/1.1 404` and a JSON body, not an HTML page.
 - [x] **W2.8** [Terminal 2] Do: `curl -i -X POST localhost:8000/receipt_checker/start -H 'Content-Type: application/json' -d '{"text":"x"}'`. Expect: `HTTP/1.1 503` and "Live extraction is not configured on this server."
 

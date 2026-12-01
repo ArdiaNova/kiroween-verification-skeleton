@@ -131,8 +131,9 @@ def test_a_server_without_a_model_offers_the_samples_and_turns_reading_off(repor
     listing = captured["listing"]["samples"]
     assert data["requests"] == HEALTH_GETS
     usd = [s["name"] for s in listing if not s["name"].endswith("_idr")]  # USD is the default choice
-    assert len(listing) == 15 and data["optionCount"] == len(usd) == 8 and data["optionValues"] == usd
-    assert data["selected"] == usd[0] and data["preview"] == next(s["text"] for s in listing if s["name"] == usd[0])
+    assert len(listing) == 15 and data["optionCount"] == len(usd) + 1 == 9 and data["optionValues"] == ["", *usd]
+    assert data["optionLabels"][0] == "Choose a sample"  # nothing is chosen at first
+    assert data["selected"] == "" and data["preview"] == ""
     assert data["disabled"] == NO_BUTTON_DISABLED
     assert data["notice"] == "Reading your own receipts is not available on this server. Try a sample receipt below."
     assert (data["noticeClass"], data["noticeRole"], data["noticeHidden"]) == ("notice info", "status", False)
@@ -387,8 +388,8 @@ def test_choosing_the_second_pack_changes_the_words_inputs_and_samples(report, c
     assert "receipt" not in " ".join(str(v).lower() for v in words.values())
     assert words["photoHidden"] is True and words["currencyHidden"] is True
     names = [s["name"] for s in captured["repo_listing"]["samples"]]
-    assert data["sampleValues"] == names and len(names) == 3
-    assert data["preview"] == captured["repo_listing"]["samples"][0]["text"]
+    assert data["sampleValues"] == ["", *names] and len(names) == 3
+    assert data["preview"] == ""  # nothing is shown until a sample is chosen
     assert "Try a sample function" in data["notice"] and data["disabled"]["sample-button"] is False
 
 
@@ -488,8 +489,14 @@ def test_a_small_photo_is_sent_unchanged(report) -> None:
 def test_the_sample_list_shows_only_the_chosen_currency(report, captured) -> None:
     data = report["switching_the_currency_switches_the_samples"]
     names = [s["name"] for s in captured["listing"]["samples"]]
-    assert data["idr"]["values"] == [n for n in names if not n.endswith("_usd")]  # IDR samples and the EUR one
+    assert data["idr"]["values"] == ["", *[n for n in names if not n.endswith("_usd")]]  # IDR samples and the EUR one
     assert not any(n.endswith("_usd") for n in data["idr"]["values"]) and "unsupported_currency_eur" in data["idr"]["values"]
-    assert data["idr"]["selected"] == data["idr"]["values"][0] and "WARUNG KELINDRA" in data["idr"]["preview"]
-    assert data["usd"] == [n for n in names if not n.endswith("_idr")]
+    assert data["idr"]["selected"] == "" and data["idr"]["preview"] == ""  # switching clears the choice
+    assert data["usd"] == ["", *[n for n in names if not n.endswith("_idr")]]
     assert data["requests"] == HEALTH_GETS  # switching asks the server for nothing
+
+
+def test_nothing_is_shown_or_sent_until_a_sample_is_chosen(report) -> None:
+    data = report["trying_a_sample_before_choosing_one"]
+    assert data["before"] == {"previewHidden": True, "selected": ""}
+    assert (data["notice"], data["role"], data["sampleRequests"]) == ("Choose a sample first.", "alert", 0)
