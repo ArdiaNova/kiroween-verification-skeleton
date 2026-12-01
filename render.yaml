@@ -1,0 +1,25 @@
+# Render blueprint for the public demo: the Receipt Checker web page with live reading.
+# RepoNecromancer needs Docker for its sandbox, which Render web services do not offer.
+services:
+  - type: web
+    name: kiroween-verification-skeleton
+    runtime: python
+    plan: free
+    buildCommand: pip install .
+    startCommand: WEB_HOST=0.0.0.0 WEB_PORT=$PORT python -m adapters.web
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: ENABLED_PACKS
+        value: receipt_checker
+      - key: LLM_MODEL
+        value: gemini-3.1-flash-lite
+      # Render sits behind Cloudflare, which sets True-Client-IP to the real client address.
+      - key: TRUSTED_PROXY_HEADER
+        value: True-Client-IP
+      # Secrets: entered in the Render dashboard, never stored in the repo.
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_FALLBACK_API_KEY
+        sync: false

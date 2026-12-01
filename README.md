@@ -116,6 +116,16 @@ With `ALLOW_FREEFORM_CODE` unset, only the three sample functions in `apps/repo_
 
 Every rule has an example test and a Hypothesis property test. Core tests use a fake LLM client, so no test calls a real model.
 
+## Deploy (Render)
+
+`render.yaml` describes the public demo: the Receipt Checker page with live reading on a free Render web service.
+
+1. In Render, choose **New > Blueprint** and connect this GitHub repository.
+2. Enter `LLM_API_KEY` (Gemini) and `LLM_FALLBACK_API_KEY` (DeepSeek) when Render asks for them. Leave them empty for a samples-only demo.
+3. Render installs the dependencies, starts `python -m adapters.web` on its port, and checks `/health`.
+
+Notes: the free service sleeps when idle, so the first visit can take about a minute. Approved receipts are kept in a SQLite file that is reset when the service restarts. Visitors are told apart by the `True-Client-IP` header, which Cloudflare sets in front of Render. RepoNecromancer needs Docker for its sandbox, so it is not part of this deployment.
+
 ## Supported currencies
 
 Receipt Checker supports **USD** and **IDR**. On the web page the currency choice shows USD first and selected, then IDR. Every live read sends the choice as a hint. The printed currency wins when the receipt clearly shows one, and USD is used when a receipt shows no currency and no choice is given (Telegram). A receipt in any other currency is rejected with a clear error, and amounts are never converted or relabeled. Rules round every amount to the currency's minor unit (USD: 2 decimals, IDR: 0) before comparing, and never compare records of different currencies.
