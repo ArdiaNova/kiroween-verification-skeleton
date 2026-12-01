@@ -13,8 +13,9 @@
   margin-top: 0.5rem;
 }
 
-a {
-  color: var(--color-accent);
+a,
+a:visited {
+  color: var(--color-link);
 }
 
 a:focus-visible {

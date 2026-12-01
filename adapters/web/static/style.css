@@ -8,6 +8,7 @@
   --color-on-accent: #ffffff;
   --color-muted: #555555;
   --color-border: #c4c8ce;
+  --color-link: #0b57d0;
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   /* Not theme tokens. Problems must look the same in every theme. */
@@ -29,6 +30,7 @@
   --color-on-accent: #1b1024;
   --color-muted: #c9b6dd;
   --color-border: #5b4073;
+  --color-link: #7cf29c;
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -73,9 +75,17 @@ h2:focus {
 }
 
 .site-header p,
-.hint,
-footer {
+.hint {
   color: var(--color-muted);
+}
+
+a,
+a:visited {
+  color: var(--color-link);
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
 }
 
 .hint {
@@ -393,10 +403,6 @@ summary {
   cursor: pointer;
 }
 
-footer {
-  margin-top: 2rem;
-  font-size: 0.875rem;
-}
 
 /* wider screens */
 

@@ -356,7 +356,7 @@ from core.theme import load_theme  # noqa: E402
 
 THEME_FILE = Path(pages.__file__).parents[2] / "apps" / "receipt_checker" / "theme.json"
 CSS_NAMES = {"background": "--color-bg", "text": "--color-text", "accent": "--color-accent", "on_accent": "--color-on-accent",
-             "muted": "--color-muted", "border": "--color-border"}
+             "muted": "--color-muted", "border": "--color-border", "link": "--color-link"}
 
 
 def css_block(selector: str) -> str:
