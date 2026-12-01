@@ -85,12 +85,13 @@ All in [Terminal 2], with no server needed.
 - [ ] **W2.4** [Browser] Expect: the gray notice says "Reading your own receipts is not available on this server. Try a sample receipt below." The "Read receipt" button is grayed out and does nothing when pressed. "Try with a sample receipt" works.
 - [x] **W2.5** [Browser] Expect: there is no "What do you want to check?" choice (only one pack is on).
 - [x] **W2.6** [Browser] Do: pick another sample in the list. Expect: its printed text appears in the gray box below the list.
+- [ ] **W2.6a** [Browser] With "USD" chosen, the sample list has only usd samples and "Unsupported currency eur". Choose "IDR": the list changes at once to only idr samples and the EUR one, and the gray box shows the first IDR sample.
 - [x] **W2.7** [Terminal 2] Do: `curl -i localhost:8000/nope/samples`. Expect: `HTTP/1.1 404` and a JSON body, not an HTML page.
 - [x] **W2.8** [Terminal 2] Do: `curl -i -X POST localhost:8000/receipt_checker/start -H 'Content-Type: application/json' -d '{"text":"x"}'`. Expect: `HTTP/1.1 503` and "Live extraction is not configured on this server."
 
 ## 3. Receipt samples (start A)
 
-[Browser] For each row: pick the sample in the list, press "Try with a sample receipt", read the findings box above the values, then press "Reject" and accept the question, so the next sample starts clean.
+[Browser] The sample list shows only the samples of the chosen currency (plus the EUR one): keep "USD" for the usd rows and switch to "IDR" for the idr rows. For each row: pick the sample in the list, press "Try with a sample receipt", read the findings box above the values, then press "Reject" and accept the question, so the next sample starts clean.
 
 "None" means a green line "✔ No problems found. Check the values below, then approve." and the smiling mascot.
 
