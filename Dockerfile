@@ -17,7 +17,7 @@ WORKDIR /home/user/app
 
 # Dependencies first, so a code change does not reinstall them.
 COPY --chown=user pyproject.toml README.md ./
-RUN pip install --no-cache-dir --user .
+RUN pip install --no-cache-dir --user ".[server]"
 
 COPY --chown=user . .
 EXPOSE 7860

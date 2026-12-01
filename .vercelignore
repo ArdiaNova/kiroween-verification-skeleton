@@ -2,4 +2,3 @@
 apps/receipt_checker/samples/images
 apps/receipt_checker/samples/own
 Dockerfile
-render.yaml

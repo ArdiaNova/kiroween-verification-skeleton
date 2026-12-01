@@ -13,15 +13,18 @@ dependencies = [
     "pydantic>=2",
     "sqlalchemy>=2",
     "fastapi",
-    "uvicorn",
-    "python-telegram-bot",
+    "httpx",  # the Gemini and DeepSeek clients
     "psycopg[binary]",  # PostgreSQL driver, used when DATABASE_URL points to PostgreSQL
 ]
 
 [project.optional-dependencies]
+server = ["uvicorn"]  # python -m adapters.web (a serverless host runs the app itself)
+telegram = ["python-telegram-bot"]
 dev = [
     "pytest",
     "hypothesis",
+    "uvicorn",
+    "python-telegram-bot",
 ]
 
 [tool.setuptools]

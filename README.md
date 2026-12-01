@@ -8,6 +8,16 @@ Extract, verify, approve: a small, reusable Python skeleton that turns unstructu
 
 Built for the Kiroween hackathon. Specs, steering, and hooks are in `.kiro/`.
 
+**Live demo:** https://kiroween-verification-skeleton-tau.vercel.app/
+
+Try it in three steps:
+
+1. Pick a sample receipt (for example "Planted line sum matches subtotal usd") and press "Try with a sample receipt". The rules flag the wrong subtotal.
+2. Fix the value in the review form, press "Save changes": the checks run again and the error is gone.
+3. Press "Approve". Only now is the receipt saved, and its items appear in "Your ledger" below. "See what your system receives" opens the read-only view with the audit trail.
+
+To read your own receipt, take or choose a photo (or paste the text) and press "Read receipt". RepoNecromancer, the second app on the same core, is in the "What do you want to check?" choice. Its bundled samples show sandbox runs recorded with Docker, because the demo host has no Docker.
+
 ## What is in the repo
 
 | Folder | What it is |
@@ -130,30 +140,21 @@ The public demo runs on Vercel's free Hobby plan, with a free Neon PostgreSQL da
 | `DATABASE_URL` | the Neon connection string |
 | `LLM_API_KEY` | Gemini key (leave out for samples only) |
 | `LLM_FALLBACK_API_KEY` | DeepSeek key (optional) |
+| `LLM_MODEL` | `gemini-3-flash-preview` |
+| `LLM_BACKUP_MODEL` | `gemini-3.1-flash-lite` (a second model that also reads photos) |
 | `TRUSTED_PROXY_HEADER` | `X-Real-IP` (Vercel sets it to the client address) |
-| `ENABLED_PACKS` | `receipt_checker` |
+| `ENABLED_PACKS` | `receipt_checker,repo_necromancer` |
 
-Vercel accepts at most 4.5 MB per request. The page shrinks every photo over 3 MB to a JPEG of at most 2000 px before sending it, so phone photos fit. RepoNecromancer needs Docker for its sandbox, so it is not part of this deployment.
+Vercel accepts at most 4.5 MB per request. The page shrinks every photo over 3 MB to a JPEG of at most 2000 px before sending it, so phone photos fit. RepoNecromancer needs Docker to run code. Without it, only its bundled samples work, with their recorded runs. Use Neon's pooled connection string (the host name contains `-pooler`): serverless functions open many short connections.
 
-## Deploy (Hugging Face Spaces)
+## Self-host with Docker
 
-The public demo runs as a free Docker Space. `Dockerfile` starts the Receipt Checker page on port 7860.
+`Dockerfile` runs the Receipt Checker page on port 7860 with SQLite inside the container:
 
-1. On huggingface.co, create a Space with the **Docker** SDK (blank template, free CPU).
-2. In the Space settings, add the secrets `LLM_API_KEY` and `LLM_FALLBACK_API_KEY`. Leave them out for a samples-only demo.
-3. Run `scripts/deploy_hf.sh <user>/<space>`. It pushes the current commit as one fresh commit, without the sample pictures (the app does not need them). Git asks for your Hugging Face user name and an access token with write access.
-
-Open the app at `https://<user>-<space>.hf.space`. The Space page itself shows the app in a frame, which the app's security headers do not allow. The free Space sleeps after two days without visitors, and approved receipts reset when it restarts.
-
-## Deploy (Render)
-
-`render.yaml` describes the public demo: the Receipt Checker page with live reading on a free Render web service.
-
-1. In Render, choose **New > Blueprint** and connect this GitHub repository.
-2. Enter `LLM_API_KEY` (Gemini) and `LLM_FALLBACK_API_KEY` (DeepSeek) when Render asks for them. Leave them empty for a samples-only demo.
-3. Render installs the dependencies, starts `python -m adapters.web` on its port, and checks `/health`.
-
-Notes: the free service sleeps when idle, so the first visit can take about a minute. Approved receipts are kept in a SQLite file that is reset when the service restarts. Visitors are told apart by the `True-Client-IP` header, which Cloudflare sets in front of Render. RepoNecromancer needs Docker for its sandbox, so it is not part of this deployment.
+```bash
+docker build -t verification-skeleton .
+docker run --rm -p 7860:7860 --env-file .env verification-skeleton
+```
 
 ## Supported currencies
 
