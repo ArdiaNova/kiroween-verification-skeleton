@@ -180,6 +180,7 @@ The ledger is the section "Your ledger" at the bottom of the main page. It shows
 - [x] **E4B.9** Do: select "My approved receipts". Expect: only receipts you approved on the main page. No demo receipts.
 - [x] **E4B.10** [Terminal 2] Do: `curl -i -X DELETE localhost:8000/api/erp/records` and `curl -i localhost:8000/api/erp/nope`. Expect: `405` and `404`, both with `cache-control: no-store`. [Browser] The page has no edit or delete button anywhere.
 - [ ] **E4B.11** [Browser] The page opens in the Halloween theme. With it on and off it is readable. At 375 px (see L4A.11) the tables scroll inside their own boxes.
+- [ ] **E4B.13** [Browser] Wide window (1024 px or more): the `/erp` page uses most of the window width and every table shows all its columns with no sideways scroll. Narrow window (under 1024 px): the page is a narrow column and each table scrolls inside its own box.
 - [x] **E4B.12** Do in section 10 (with S10.4): visitor `2.2.2.2` sees none of visitor `1.1.1.1`'s receipts. `curl -s localhost:8000/api/erp/records/<id of a 1.1.1.1 record>/audit -H 'X-Forwarded-For: 2.2.2.2'` says "Record not found."
 
 ## 5. Live reading, text and options (start B)

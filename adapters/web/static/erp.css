@@ -207,3 +207,15 @@ td button,
     font-size: 1rem;
   }
 }
+
+/* laptops and desktops: the page uses the full window, so the tables need no scrolling */
+
+@media (min-width: 64rem) {
+  body {
+    max-width: min(96vw, 90rem);
+  }
+
+  .table-scroll {
+    overflow-x: visible;
+  }
+}
