@@ -472,3 +472,28 @@ def test_the_prompt_tells_the_model_not_to_invent_a_date_a_store_or_an_included_
     assert 'Do not use the name written there as the store' in text and 'empty string ""' in text
     assert "already included" in text and "Never copy an included tax" in text
     assert "V.2026.9.2" in text
+
+
+BOUNDED = {
+    "store": "S", "currency": "IDR", "date": None, "subtotal": None, "tax": None, "total": "1",
+    "items": [{"name": "A", "quantity": "1", "unit_price": "1", "line_total": "1"}],
+}
+
+
+@pytest.mark.parametrize("change", [
+    {"store": "x" * 201},
+    {"items": [BOUNDED["items"][0]] * 201},
+    {"total": "1e999999999"},
+    {"total": "0.00000000001"},
+])
+def test_values_outside_the_bounds_are_rejected_with_a_message(change: dict) -> None:
+    from apps.receipt_checker.schema import ReceiptClaims
+    with pytest.raises(ValidationError):
+        ReceiptClaims.model_validate({**BOUNDED, **change})
+
+
+@given(st.decimals(min_value=Decimal("-1e15"), max_value=Decimal("1e15"), places=2, allow_nan=False))
+def test_any_realistic_amount_is_still_accepted(amount: Decimal) -> None:
+    from apps.receipt_checker.schema import ReceiptClaims
+    claims = ReceiptClaims.model_validate({**BOUNDED, "total": str(amount)})
+    assert claims.total == amount
