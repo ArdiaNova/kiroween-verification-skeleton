@@ -147,6 +147,14 @@
 
   // ---- talking to the server -------------------------------------------------------------
 
+  // Answers that come from the host, not from this app, have no JSON message.
+  function hostMessage(status) {
+    if (status === 504) return "Reading took too long. Try again, or try a sample receipt.";
+    if (status === 413) return "The photo is too large to send. Use a smaller photo.";
+    if (status === 502 || status === 503) return "The server is busy. Try again in a minute.";
+    return "The server could not handle the request (" + status + ").";
+  }
+
   async function api(method, path, body) {
     const init = { method: method, headers: {} };
     if (body !== undefined) {
@@ -166,7 +174,7 @@
       data = null;
     }
     if (!response.ok) {
-      throw new Error(data && data.message ? data.message : "The server could not handle the request (" + response.status + ").");
+      throw new Error(data && data.message ? data.message : hostMessage(response.status));
     }
     return data;
   }

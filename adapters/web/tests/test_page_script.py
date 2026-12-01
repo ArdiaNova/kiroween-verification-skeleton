@@ -507,3 +507,12 @@ def test_nothing_is_shown_or_sent_until_a_sample_is_chosen(report) -> None:
 def test_a_photo_over_3_mb_is_shrunk_so_it_fits_a_hosts_request_limit(report) -> None:
     data = report["a_photo_just_over_3_mb_is_shrunk"]
     assert data["shrunk"] == 1 and data["bodies"] == [{"image_base64": "U01BTEw=", "currency": "USD"}]
+
+
+def test_answers_from_the_host_get_plain_messages(report) -> None:
+    assert report["host_errors_get_plain_messages"]["notices"] == [
+        "Reading took too long. Try again, or try a sample receipt.",
+        "The photo is too large to send. Use a smaller photo.",
+        "The server is busy. Try again in a minute.",
+        "The server could not handle the request (500).",
+    ]

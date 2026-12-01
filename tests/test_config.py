@@ -71,3 +71,15 @@ def test_audio_transcription_is_off_by_default_and_needs_the_flag_and_a_key() ->
     assert isinstance(transcriber_from_env({**base, "AUDIO_TRANSCRIPTION": " True "}), GeminiTranscriber)
     assert live_context_from_env(base).transcriber is None
     assert isinstance(live_context_from_env({**base, "AUDIO_TRANSCRIPTION": "1"}).transcriber, GeminiTranscriber)
+
+
+def test_a_second_gemini_model_sits_between_gemini_and_deepseek() -> None:
+    from core.config import client_from_env
+    from core.llm_fallback import FallbackClient
+    from core.llm_gemini import GeminiClient
+    client = client_from_env({"LLM_API_KEY": "k", "LLM_MODEL": "m1", "LLM_BACKUP_MODEL": "m2", "LLM_FALLBACK_API_KEY": "d"})
+    assert isinstance(client, FallbackClient) and client.model == "m1"
+    inner = client._backup
+    assert isinstance(inner, FallbackClient) and isinstance(inner._primary, GeminiClient) and inner._primary.model == "m2"
+    same = client_from_env({"LLM_API_KEY": "k", "LLM_MODEL": "m1", "LLM_BACKUP_MODEL": "m1"})
+    assert isinstance(same, GeminiClient)  # a backup equal to the primary is skipped

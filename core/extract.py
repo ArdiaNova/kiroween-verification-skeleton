@@ -103,7 +103,9 @@ def _ask(
     try:
         return client.complete(prompt, text=text, image=image, json_schema=json_schema)
     except Exception as exc:
-        raise StageError("extract", f"The model call failed ({type(exc).__name__}).") from exc
+        raise StageError(
+            "extract", f"The model could not answer right now ({type(exc).__name__}). Try again in a minute."
+        ) from exc
 
 
 def describe_errors(exc: ValidationError) -> str:

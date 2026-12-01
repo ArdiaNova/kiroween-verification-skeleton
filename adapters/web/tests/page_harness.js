@@ -422,6 +422,16 @@ scenarios.a_photo_just_over_3_mb_is_shrunk = async () => {
   await fire(page.el("receipt-form"), "submit");
   return { shrunk: page.shrunk.length, bodies: page.requests.filter((request) => request.path === "/receipt_checker/start").map((request) => request.body) };
 };
+scenarios.host_errors_get_plain_messages = async () => {
+  const notices = [];
+  for (const status of [504, 413, 503, 500]) {
+    const page = await startPage({ override: { ...liveOverride, "POST /receipt_checker/start": { status, body: undefined } } });
+    page.el("text").value = "some receipt";
+    await fire(page.el("receipt-form"), "submit");
+    notices.push(page.el("notice").textContent);
+  }
+  return { notices };
+};
 scenarios.a_small_photo_is_sent_unchanged = async () => {
   const page = await startPage({ override: { ...liveOverride } });
   page.el("photo").files = [{ name: "a.jpg", type: "image/jpeg", size: 1024, dataUrl: "data:image/jpeg;base64,QUJD" }];

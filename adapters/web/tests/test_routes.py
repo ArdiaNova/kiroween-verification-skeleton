@@ -502,7 +502,7 @@ def test_a_rule_that_raises_gives_422_with_a_generic_message_and_no_internal_tex
 def test_a_failing_model_call_gives_422_with_the_error_type_only() -> None:
     ctx, _ = build_ctx([])  # an empty fake queue raises inside the client
     response = browser(make_app(ctx)).post("/receipt_checker/start", json={"text": "x"})
-    assert_error(response, 422, stage="extract", contains="The model call failed (RuntimeError)")
+    assert_error(response, 422, stage="extract", contains="The model could not answer right now (RuntimeError)")
     assert "FakeLLMClient" not in response.text
 
 

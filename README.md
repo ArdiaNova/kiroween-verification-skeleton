@@ -48,6 +48,7 @@ Never commit a key.
 |---|---|---|---|
 | `LLM_API_KEY` | web, Telegram | Gemini API key. Without it no model is configured and only the bundled samples run. | none |
 | `LLM_MODEL` | web, Telegram | Gemini model name. | `gemini-3.1-flash-lite` |
+| `LLM_BACKUP_MODEL` | core | A second Gemini model tried when `LLM_MODEL` fails. It reads photos too, so photos keep working while the first model is busy. A model that just failed is skipped for 60 seconds. | none |
 | `LLM_FALLBACK_API_KEY` | web, Telegram | DeepSeek API key. Used as a backup for text input when Gemini fails (busy, rate limited, network). It does not read images. | none |
 | `LLM_FALLBACK_MODEL` | web, Telegram | DeepSeek model name. | `deepseek-flash` |
 | `DATABASE_URL` | all | SQLAlchemy URL. SQLite by default, PostgreSQL when set. | `sqlite:///data.db` |

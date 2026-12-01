@@ -83,3 +83,48 @@ def test_image_request_keeps_primary_error_when_backup_has_no_vision() -> None:
     backup = deepseek(lambda r: httpx.Response(200))
     with pytest.raises(LLMProviderError, match="busy"):
         FallbackClient(Failing(), backup).complete("x", text=None, image=b"x", json_schema={})
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+class Counting(Failing):
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def complete(self, *a, **k):
+        self.calls += 1
+        raise GeminiError("busy")
+
+
+def test_a_failed_primary_rests_for_the_cooldown_then_is_tried_again() -> None:
+    clock, primary = Clock(), Counting()
+    client = FallbackClient(primary, FakeLLMClient(["B1", "B2", "B3"], model="b"), cooldown=60, clock=clock)
+    assert client.complete("x", text="t", image=None, json_schema={}) == "B1"
+    assert client.complete("x", text="t", image=None, json_schema={}) == "B2" and primary.calls == 1  # resting
+    clock.now += 61
+    assert client.complete("x", text="t", image=None, json_schema={}) == "B3" and primary.calls == 2
+
+
+def test_an_image_still_goes_to_a_resting_primary_when_the_backup_cannot_read_images() -> None:
+    clock, primary = Clock(), Counting()
+    class TextOnly(Failing):
+        supports_images = False
+    client = FallbackClient(primary, TextOnly(), cooldown=60, clock=clock)
+    with pytest.raises(LLMProviderError):
+        client.complete("x", text="t", image=None, json_schema={})  # the text backup fails here
+    with pytest.raises(LLMProviderError, match="busy"):
+        client.complete("x", text=None, image=b"x", json_schema={})
+    assert primary.calls == 2
+
+
+def test_a_chain_of_two_vision_models_and_a_text_model_reads_images_with_the_second() -> None:
+    second = FakeLLMClient(["S"], model="second")
+    chain = FallbackClient(Failing(), FallbackClient(second, deepseek(lambda r: httpx.Response(200))))
+    assert chain.supports_images is True
+    assert chain.complete("x", text=None, image=b"x", json_schema={}) == "S" and chain.model == "second"

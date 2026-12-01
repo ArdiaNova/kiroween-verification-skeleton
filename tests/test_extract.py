@@ -155,7 +155,7 @@ def test_model_call_failure_becomes_a_stage_error_without_retry() -> None:
             Broken.calls += 1
             raise ConnectionError("secret-token in url")
 
-    with pytest.raises(StageError, match=r"model call failed \(ConnectionError\)") as err:
+    with pytest.raises(StageError, match=r"model could not answer right now \(ConnectionError\)") as err:
         extract(TOY, Broken(), text="x", clock=lambda: NOW)
     assert err.value.stage == "extract" and Broken.calls == 1
     assert isinstance(err.value.__cause__, ConnectionError)

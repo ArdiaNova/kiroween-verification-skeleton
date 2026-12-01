@@ -27,14 +27,25 @@ def context_from_env(
 
 
 def client_from_env(environ: Mapping[str, str] | None = None) -> LLMClient | None:
-    """Gemini, with DeepSeek as the backup when LLM_FALLBACK_API_KEY is set. None without LLM_API_KEY."""
+    """The model chain, or None without LLM_API_KEY.
+
+    Gemini (LLM_MODEL) first, then a second Gemini model when LLM_BACKUP_MODEL is set (it reads
+    images too), then DeepSeek when LLM_FALLBACK_API_KEY is set (text only).
+    """
     env = os.environ if environ is None else environ
     if not env.get("LLM_API_KEY"):
         return None
     primary = GeminiClient.from_env(env)
-    if not env.get("LLM_FALLBACK_API_KEY"):
-        return primary
-    return FallbackClient(primary, DeepSeekClient.from_env(env))
+    chain: list[LLMClient] = [primary]
+    backup_model = (env.get("LLM_BACKUP_MODEL") or "").strip()
+    if backup_model and backup_model != primary.model:
+        chain.append(GeminiClient(env["LLM_API_KEY"], backup_model))
+    if env.get("LLM_FALLBACK_API_KEY"):
+        chain.append(DeepSeekClient.from_env(env))
+    client = chain[-1]
+    for earlier in reversed(chain[:-1]):
+        client = FallbackClient(earlier, client)
+    return client
 
 
 def live_context_from_env(environ: Mapping[str, str] | None = None) -> PipelineContext | None:

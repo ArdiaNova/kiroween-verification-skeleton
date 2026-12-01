@@ -46,7 +46,7 @@ class GeminiClient:
         *,
         http: httpx.Client | None = None,
         sleep: Callable[[float], None] = time.sleep,
-        timeout: float = 60.0,
+        timeout: float = 30.0,  # a slow answer gives way to the backup instead of the host's time limit
     ) -> None:
         if not api_key:
             raise ValueError("LLM_API_KEY is empty.")
