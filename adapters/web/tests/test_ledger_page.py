@@ -171,3 +171,11 @@ def test_the_ledger_files_are_served_with_the_strict_headers(web: TestClient, pa
 def test_the_fixed_file_table_lists_exactly_the_ledger_files_among_the_statics() -> None:
     assert {"/static/ledger.js", "/static/ledger.css"} <= set(pages.FILES)
     assert not [p for p in pages.FILES if "ledger" in p and p not in {"/static/ledger.js", "/static/ledger.css"}]
+
+
+def test_every_link_to_the_erp_page_opens_in_a_new_window() -> None:
+    page = (STATIC / "index.html").read_text()
+    links = re.findall(r'<a [^>]*href="/erp"[^>]*>', page)
+    assert len(links) == 2 and all('target="_blank"' in l and 'rel="noopener"' in l for l in links)
+    script = (STATIC / "ledger.js").read_text()
+    assert 'link.setAttribute("target", "_blank")' in script and 'link.setAttribute("rel", "noopener")' in script

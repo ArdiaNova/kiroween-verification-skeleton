@@ -83,6 +83,8 @@
     if (line.first_of_receipt) {
       const link = el("a", "Audit");
       link.setAttribute("href", auditHref(line));
+      link.setAttribute("target", "_blank"); // the /erp page opens in a new window
+      link.setAttribute("rel", "noopener");
       receipt.appendChild(link);
     }
     row.appendChild(receipt);
