@@ -27,7 +27,7 @@
       title: "Receipt Checker", intro: "Read a receipt, check the numbers, and save it only when you approve.",
       inputHeading: "Add a receipt", textLabel: "Or paste the receipt text", readLabel: "Read receipt",
       samplesHeading: "No receipt at hand?", sampleLabel: "Sample receipt", sampleButton: "Try with a sample receipt",
-      againLabel: "Add another receipt", waiting: "a receipt", photo: true, currency: true,
+      againLabel: "Add another receipt", waiting: "a receipt", photo: true, currency: true, reading: "Reading your receipt",
       noInput: "Add a photo or paste the receipt text.", discard: "Discard this receipt? Nothing will be saved.",
       offline: "Reading your own receipts is not available on this server. Try a sample receipt below.",
     },
@@ -36,7 +36,7 @@
       intro: "Check whether a Python function does what its description says. Claims become tests, and the tests run in a sandbox.",
       inputHeading: "Add a function", textLabel: "Paste the description and the Python function", readLabel: "Check function",
       samplesHeading: "No function at hand?", sampleLabel: "Sample function", sampleButton: "Try with a sample function",
-      againLabel: "Add another function", waiting: "a function", photo: false, currency: false,
+      againLabel: "Add another function", waiting: "a function", photo: false, currency: false, reading: "Checking your function",
       noInput: "Paste the description and the function.", discard: "Discard this function? Nothing will be saved.",
       offline: "Checking your own code is not available on this server. Try a sample function below.",
     },
@@ -46,7 +46,7 @@
     return {
       title: name, intro: "Extract, check, and save only what you approve.", inputHeading: "Add input",
       textLabel: "Paste the text", readLabel: "Read", samplesHeading: "No input at hand?", sampleLabel: "Sample",
-      sampleButton: "Try with a sample", againLabel: "Add another", waiting: "input", photo: true, currency: false,
+      sampleButton: "Try with a sample", againLabel: "Add another", waiting: "input", photo: true, currency: false, reading: "Reading",
       noInput: "Add a photo or paste the text.", discard: "Discard this? Nothing will be saved.",
       offline: "Reading your own input is not available on this server. Try a sample below.",
     };
@@ -56,7 +56,8 @@
   }
   const BUTTON_IDS = ["read-button", "sample-button", "save-button", "approve-button", "reject-button", "restart-button"]; // the theme button is never disabled
 
-  const state = { pack: null, live: false, busy: false, reviewId: null, fields: [], samples: new Map(), previewUrl: null, photo: null, allSamples: [] };
+  const state = { pack: null, live: false, busy: false, reviewId: null, fields: [], samples: new Map(), previewUrl: null, photo: null, allSamples: [], readBy: "" };
+  const SAMPLE_MODEL = "sample-replay";
   let fieldCounter = 0;
 
   const $ = (id) => document.getElementById(id);
@@ -287,7 +288,17 @@
     Object.keys(claims).forEach((key) => renderValue(form, prettify(key), key, claims[key]));
   }
 
-  function showReview(review) {
+  // One line under the Review heading: who read the input, and that rules did the checking.
+  function readByLine(model, seconds) {
+    if (model === SAMPLE_MODEL) return "Sample: a recorded model answer, checked by the rules just now.";
+    const time = seconds === null ? "" : " in " + seconds + " s";
+    return "Read by " + model + time + ". The numbers were checked by rules, not by the model.";
+  }
+
+  function showReview(review, seconds) {
+    if (seconds !== undefined) state.readBy = review.model ? readByLine(review.model, seconds) : "";
+    $("read-by").textContent = state.readBy;
+    $("read-by").hidden = !state.readBy;
     state.reviewId = review.review_id;
     renderFindings(review.findings);
     showMascot(review.findings);
@@ -355,14 +366,28 @@
     return changes;
   }
 
+  // A live read can take a while: the notice counts the seconds so the page does not look stuck.
   async function readReceipt() {
-    showReview(await api("POST", "/" + encodeURIComponent(state.pack) + "/start", await buildStartBody()));
+    const body = await buildStartBody();
+    const started = Date.now();
+    const words = profile().reading;
+    const tick = () => showNotice(words + "\u2026 " + Math.round((Date.now() - started) / 1000) + " s", "info");
+    tick();
+    const timer = typeof setInterval === "function" ? setInterval(tick, 1000) : null;
+    let review;
+    try {
+      review = await api("POST", "/" + encodeURIComponent(state.pack) + "/start", body);
+    } finally {
+      if (timer !== null) clearInterval(timer);
+      hideNotice();
+    }
+    showReview(review, Math.round((Date.now() - started) / 1000));
   }
 
   async function trySample() {
     const name = $("sample-select").value;
     if (!name) throw new Error("Choose a sample first.");
-    showReview(await api("POST", "/" + encodeURIComponent(state.pack) + "/sample/" + encodeURIComponent(name)));
+    showReview(await api("POST", "/" + encodeURIComponent(state.pack) + "/sample/" + encodeURIComponent(name)), null);
   }
 
   async function saveEdits() {

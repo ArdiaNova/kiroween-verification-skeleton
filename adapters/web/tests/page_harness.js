@@ -108,10 +108,12 @@ async function fire(element, type, extra) {
 
 async function startPage(options) {
   const page = buildPage();
+  page.noticesAtFetch = [];
   const overrides = options.override || {};
   const fetchStub = async (path, init) => {
     const method = (init && init.method) || "GET";
     page.requests.push({ method, path, body: init && init.body ? JSON.parse(init.body) : null });
+    page.noticesAtFetch.push(page.byId.get("notice") ? page.byId.get("notice").textContent : "");
     const key = method + " " + path;
     if (overrides[key] === "network") throw new TypeError("network down");
     const answer = overrides[key] || fixtures.responses[key] || { status: 404, body: { stage: "http", message: "Not Found" } };
@@ -421,6 +423,19 @@ scenarios.a_photo_just_over_3_mb_is_shrunk = async () => {
   await fire(page.el("photo"), "change");
   await fire(page.el("receipt-form"), "submit");
   return { shrunk: page.shrunk.length, bodies: page.requests.filter((request) => request.path === "/receipt_checker/start").map((request) => request.body) };
+};
+scenarios.the_review_says_who_read_it = async () => {
+  const review = { review_id: fixtures.review_id, pack: "receipt_checker", status: "pending", model: "gemini-test",
+    edits: [], findings: [], claims: { store: "S", total: "1" } };
+  const live = await startPage({ override: { ...liveOverride, "POST /receipt_checker/start": { status: 200, body: review } } });
+  live.el("text").value = "some receipt";
+  await fire(live.el("receipt-form"), "submit");
+  const seenWhileReading = live.noticesAtFetch[live.noticesAtFetch.length - 1];
+  const after = { readBy: live.el("read-by").textContent, hidden: live.el("read-by").hidden, noticeHidden: live.el("notice").hidden };
+  const sample = await startPage({});
+  sample.el("sample-select").value = "clean_usd";
+  await fire(sample.el("sample-button"), "click");
+  return { seenWhileReading, after, sampleLine: sample.el("read-by").textContent };
 };
 scenarios.host_errors_get_plain_messages = async () => {
   const notices = [];

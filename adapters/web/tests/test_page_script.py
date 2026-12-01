@@ -516,3 +516,12 @@ def test_answers_from_the_host_get_plain_messages(report) -> None:
         "The server is busy. Try again in a minute.",
         "The server could not handle the request (500).",
     ]
+
+
+def test_the_review_says_which_model_read_it_and_that_rules_checked_it(report) -> None:
+    data = report["the_review_says_who_read_it"]
+    assert data["seenWhileReading"].startswith("Reading your receipt\u2026 ")
+    assert data["after"]["hidden"] is False and data["after"]["noticeHidden"] is True
+    assert data["after"]["readBy"].startswith("Read by gemini-test in ") and data["after"]["readBy"].endswith(
+        "The numbers were checked by rules, not by the model.")
+    assert data["sampleLine"] == "Sample: a recorded model answer, checked by the rules just now."

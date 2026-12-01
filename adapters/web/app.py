@@ -178,6 +178,7 @@ def review_view(review: Review) -> dict[str, Any]:
         "review_id": review.id,
         "pack": review.pack,
         "status": review.status.value,
+        "model": review.extraction.model,
         "claims": review.claims,
         "findings": [finding.model_dump(mode="json") for finding in review.findings],
         "edits": [entry.model_dump(mode="json") for entry in review.edits],
