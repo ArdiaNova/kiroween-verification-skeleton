@@ -276,7 +276,8 @@ For each photo, also check:
   .venv/bin/python -c "import sqlite3; [print(r) for r in sqlite3.connect('data.db').execute('select approved_at, model from records order by approved_at desc limit 2')]"
   ```
   Expect: the M7.1 record shows a DeepSeek model, the M7.4 record a Gemini model.
-- [ ] **M7.6** During any live test, if a red notice names `GeminiOverloadedError`, write down the time. It means Gemini was busy three times in a row.
+- [x] **M7.6** During any live test, if a red notice names `GeminiOverloadedError`, write down the time. It means Gemini was busy three times in a row.
+  - **Result 2026-12-01 (Kiro):** one GeminiOverloadedError while reading nota_3. It passed on retry.
 - [x] **M7.7** Expect: your keys never appear on the page, in `curl localhost:8000/health`, in red notices, or in Terminal 1. Search Terminal 1 for the first 6 characters of each key.
 
 ## 8. RepoNecromancer on the web (start B, both packs)
@@ -383,7 +384,8 @@ Needs section 9 working.
 
 ## 12. Before you publish the repo
 
-- [ ] **P12.1** [Files] Look at every photo in `apps/receipt_checker/samples/own/`. Expect: nothing private (personal names, phone numbers, home addresses, cashier names, member or card numbers). The photos are not committed yet. Add only the clean ones with `git add <file>`.
+- [x] **P12.1** [Files] Look at every photo in `apps/receipt_checker/samples/own/`. Expect: nothing private (personal names, phone numbers, home addresses, cashier names, member or card numbers). The photos are not committed yet. Add only the clean ones with `git add <file>`.
+  - **Result 2026-12-01 (Kiro):** names and signatures covered with solid boxes (originals kept outside the repo in `~/kiroween-photo-originals/`). Re-read with Gemini: every total and store name is unchanged.
 - [x] **P12.2** [Terminal 2] `git status`. Expect: no `.env`, `data.db` or `.venv`.
 - [x] **P12.3** [Terminal 2] `git log -p | grep -E "AIza[0-9A-Za-z_-]{35}|sk-[A-Za-z0-9]{20,}"`. Expect: nothing. (A plain `AIza|sk-` search also finds this line and a test pattern.)
 - [ ] **P12.4** Follow `README.md` in a fresh clone. Expect: setup, run and test commands work as written.
