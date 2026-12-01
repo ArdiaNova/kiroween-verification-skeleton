@@ -116,6 +116,16 @@ With `ALLOW_FREEFORM_CODE` unset, only the three sample functions in `apps/repo_
 
 Every rule has an example test and a Hypothesis property test. Core tests use a fake LLM client, so no test calls a real model.
 
+## Deploy (Hugging Face Spaces)
+
+The public demo runs as a free Docker Space. `Dockerfile` starts the Receipt Checker page on port 7860.
+
+1. On huggingface.co, create a Space with the **Docker** SDK (blank template, free CPU).
+2. In the Space settings, add the secrets `LLM_API_KEY` and `LLM_FALLBACK_API_KEY`. Leave them out for a samples-only demo.
+3. Run `scripts/deploy_hf.sh <user>/<space>`. It pushes the current commit as one fresh commit, without the sample pictures (the app does not need them). Git asks for your Hugging Face user name and an access token with write access.
+
+Open the app at `https://<user>-<space>.hf.space`. The Space page itself shows the app in a frame, which the app's security headers do not allow. The free Space sleeps after two days without visitors, and approved receipts reset when it restarts.
+
 ## Deploy (Render)
 
 `render.yaml` describes the public demo: the Receipt Checker page with live reading on a free Render web service.
