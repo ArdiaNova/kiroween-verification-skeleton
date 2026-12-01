@@ -201,6 +201,18 @@ scenarios.public_demo = async () => {
   };
 };
 
+scenarios.switching_the_currency_switches_the_samples = async () => {
+  const page = await startPage({});
+  const select = page.el("sample-select");
+  document_radio(page, "USD").checked = false;
+  document_radio(page, "IDR").checked = true;
+  await fire(document_radio(page, "IDR"), "change");
+  const idr = { values: select.children.map((option) => option.value), selected: select.value, preview: page.el("sample-preview").textContent };
+  document_radio(page, "IDR").checked = false;
+  document_radio(page, "USD").checked = true;
+  await fire(document_radio(page, "USD"), "change");
+  return { idr, usd: select.children.map((option) => option.value), requests: page.requestList() };
+};
 scenarios.choosing_a_sample_shows_its_text = async () => {
   const page = await startPage({});
   page.el("sample-select").value = names.line;

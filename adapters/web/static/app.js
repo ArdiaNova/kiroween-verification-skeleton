@@ -55,7 +55,7 @@
   }
   const BUTTON_IDS = ["read-button", "sample-button", "save-button", "approve-button", "reject-button", "restart-button"]; // the theme button is never disabled
 
-  const state = { pack: null, live: false, busy: false, reviewId: null, fields: [], samples: new Map(), previewUrl: null, photo: null };
+  const state = { pack: null, live: false, busy: false, reviewId: null, fields: [], samples: new Map(), previewUrl: null, photo: null, allSamples: [] };
   let fieldCounter = 0;
 
   const $ = (id) => document.getElementById(id);
@@ -393,7 +393,21 @@
     $("sample-preview").textContent = sample ? sample.text : "";
   }
 
+  // Sample names end with their currency ("clean_usd", "planted_..._idr"). With a currency
+  // chosen, the list shows only that currency's samples. Others (the EUR one) always show.
+  function sampleFits(name, currency) {
+    const suffix = name.slice(name.lastIndexOf("_") + 1).toUpperCase();
+    return !currency || suffix === currency || (suffix !== "USD" && suffix !== "IDR");
+  }
+
   function fillSamples(samples) {
+    state.allSamples = samples;
+    showSamples();
+  }
+
+  function showSamples() {
+    const currency = profile().currency ? selectedCurrency() : "";
+    const samples = state.allSamples.filter((sample) => sampleFits(sample.name, currency));
     const select = $("sample-select");
     select.replaceChildren();
     state.samples = new Map();
@@ -517,6 +531,7 @@
     });
     $("sample-button").addEventListener("click", () => guarded(trySample));
     $("sample-select").addEventListener("change", showSamplePreview);
+    document.getElementsByName("currency").forEach((radio) => radio.addEventListener("change", showSamples));
     $("photo").addEventListener("change", onPhotoChange);
     $("camera-button").addEventListener("click", () => $("camera").click());
     $("camera").addEventListener("change", onCameraChange);

@@ -130,8 +130,9 @@ def test_a_server_without_a_model_offers_the_samples_and_turns_reading_off(repor
     data = report["public_demo"]
     listing = captured["listing"]["samples"]
     assert data["requests"] == HEALTH_GETS
-    assert data["optionCount"] == len(listing) == 15 and data["optionValues"] == [s["name"] for s in listing]
-    assert data["selected"] == listing[0]["name"] and data["preview"] == listing[0]["text"]
+    usd = [s["name"] for s in listing if not s["name"].endswith("_idr")]  # USD is the default choice
+    assert len(listing) == 15 and data["optionCount"] == len(usd) == 8 and data["optionValues"] == usd
+    assert data["selected"] == usd[0] and data["preview"] == next(s["text"] for s in listing if s["name"] == usd[0])
     assert data["disabled"] == NO_BUTTON_DISABLED
     assert data["notice"] == "Reading your own receipts is not available on this server. Try a sample receipt below."
     assert (data["noticeClass"], data["noticeRole"], data["noticeHidden"]) == ("notice info", "status", False)
@@ -140,7 +141,7 @@ def test_a_server_without_a_model_offers_the_samples_and_turns_reading_off(repor
 
 def test_the_sample_list_is_readable_and_marks_the_one_that_is_rejected_on_purpose(report, captured) -> None:
     labels = report["public_demo"]["optionLabels"]
-    names = [s["name"] for s in captured["listing"]["samples"]]
+    names = report["public_demo"]["optionValues"]
     assert labels[names.index(CLEAN)] == "Clean usd" and labels[names.index(LINE)] == "Planted line sum matches subtotal usd"
     assert [label for label in labels if label.endswith("(is rejected on purpose)")] == ["Unsupported currency eur (is rejected on purpose)"]
 
@@ -482,3 +483,13 @@ def test_a_photo_that_cannot_be_decoded_is_refused_and_cleared(report) -> None:
 def test_a_small_photo_is_sent_unchanged(report) -> None:
     data = report["a_small_photo_is_sent_unchanged"]
     assert data["shrunk"] == 0 and data["bodies"] == [{"image_base64": "QUJD", "currency": "USD"}]
+
+
+def test_the_sample_list_shows_only_the_chosen_currency(report, captured) -> None:
+    data = report["switching_the_currency_switches_the_samples"]
+    names = [s["name"] for s in captured["listing"]["samples"]]
+    assert data["idr"]["values"] == [n for n in names if not n.endswith("_usd")]  # IDR samples and the EUR one
+    assert not any(n.endswith("_usd") for n in data["idr"]["values"]) and "unsupported_currency_eur" in data["idr"]["values"]
+    assert data["idr"]["selected"] == data["idr"]["values"][0] and "WARUNG KELINDRA" in data["idr"]["preview"]
+    assert data["usd"] == [n for n in names if not n.endswith("_idr")]
+    assert data["requests"] == HEALTH_GETS  # switching asks the server for nothing
