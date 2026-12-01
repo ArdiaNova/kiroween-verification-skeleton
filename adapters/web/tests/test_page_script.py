@@ -130,8 +130,8 @@ def test_a_server_without_a_model_offers_the_samples_and_turns_reading_off(repor
     data = report["public_demo"]
     listing = captured["listing"]["samples"]
     assert data["requests"] == HEALTH_GETS
-    usd = [s["name"] for s in listing if not s["name"].endswith("_idr")]  # USD is the default choice
-    assert len(listing) == 15 and data["optionCount"] == len(usd) + 1 == 9 and data["optionValues"] == ["", *usd]
+    usd = [s["name"] for s in listing if "idr" not in s["name"].split("_")]  # USD is the default choice
+    assert len(listing) == 15 and data["optionCount"] == len(usd) + 1 == 8 and data["optionValues"] == ["", *usd]
     assert data["optionLabels"][0] == "Choose a sample"  # nothing is chosen at first
     assert data["selected"] == "" and data["preview"] == ""
     assert data["disabled"] == NO_BUTTON_DISABLED
@@ -489,10 +489,12 @@ def test_a_small_photo_is_sent_unchanged(report) -> None:
 def test_the_sample_list_shows_only_the_chosen_currency(report, captured) -> None:
     data = report["switching_the_currency_switches_the_samples"]
     names = [s["name"] for s in captured["listing"]["samples"]]
-    assert data["idr"]["values"] == ["", *[n for n in names if not n.endswith("_usd")]]  # IDR samples and the EUR one
-    assert not any(n.endswith("_usd") for n in data["idr"]["values"]) and "unsupported_currency_eur" in data["idr"]["values"]
+    assert data["idr"]["values"] == ["", *[n for n in names if "usd" not in n.split("_")]]  # IDR samples and the EUR one
+    assert not any("usd" in n.split("_") for n in data["idr"]["values"]) and "unsupported_currency_eur" in data["idr"]["values"]
     assert data["idr"]["selected"] == "" and data["idr"]["preview"] == ""  # switching clears the choice
-    assert data["usd"] == ["", *[n for n in names if not n.endswith("_idr")]]
+    assert data["usd"] == ["", *[n for n in names if "idr" not in n.split("_")]]
+    assert "clean_idr_service_charge" in data["idr"]["values"] and "clean_idr_service_charge" not in data["usd"]
+    assert "clean_usd_discount" in data["usd"] and "clean_usd_discount" not in data["idr"]["values"]
     assert data["requests"] == HEALTH_GETS  # switching asks the server for nothing
 
 

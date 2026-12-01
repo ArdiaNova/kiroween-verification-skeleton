@@ -394,11 +394,16 @@
     $("sample-preview").hidden = !sample; // nothing is shown until a sample is chosen
   }
 
-  // Sample names end with their currency ("clean_usd", "planted_..._idr"). With a currency
-  // chosen, the list shows only that currency's samples. Others (the EUR one) always show.
+  // Sample names name their currency ("clean_usd", "clean_idr_service_charge"). With a
+  // currency chosen, the list shows only that currency's samples. Others (EUR) always show.
+  function sampleCurrency(name) {
+    const parts = name.toUpperCase().split("_");
+    return ["USD", "IDR"].find((code) => parts.indexOf(code) >= 0) || "";
+  }
+
   function sampleFits(name, currency) {
-    const suffix = name.slice(name.lastIndexOf("_") + 1).toUpperCase();
-    return !currency || suffix === currency || (suffix !== "USD" && suffix !== "IDR");
+    const own = sampleCurrency(name);
+    return !currency || !own || own === currency;
   }
 
   function fillSamples(samples) {
