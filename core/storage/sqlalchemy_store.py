@@ -92,9 +92,22 @@ request_log = sa.Table(
 )
 
 
+def driver_url(url: str) -> str:
+    """Use the psycopg 3 driver for a plain postgres:// or postgresql:// URL.
+
+    Hosts such as Neon hand out plain URLs, which SQLAlchemy would give to psycopg2.
+    A URL that already names a driver ("postgresql+..."), or any other database, is kept.
+    """
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
 def _make_engine(url: str) -> Engine:
     if not url.startswith("sqlite"):
-        return sa.create_engine(url)
+        # pool_pre_ping: a hosted database may close idle connections between requests
+        return sa.create_engine(driver_url(url), pool_pre_ping=True)
     kwargs: dict[str, Any] = {"connect_args": {"check_same_thread": False}}
     if url in ("sqlite://", "sqlite:///:memory:"):
         kwargs["poolclass"] = StaticPool  # one shared in-memory database

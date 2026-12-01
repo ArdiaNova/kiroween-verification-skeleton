@@ -116,6 +116,24 @@ With `ALLOW_FREEFORM_CODE` unset, only the three sample functions in `apps/repo_
 
 Every rule has an example test and a Hypothesis property test. Core tests use a fake LLM client, so no test calls a real model.
 
+## Deploy (Vercel and Neon)
+
+The public demo runs on Vercel's free Hobby plan, with a free Neon PostgreSQL database for pending reviews, approved records and rate limits. Vercel has no writable disk, so `DATABASE_URL` is required there.
+
+1. On neon.com, create a project and copy its connection string (`postgresql://...`).
+2. On vercel.com, import this GitHub repository. Vercel finds `main.py`, which exposes the app, and installs the dependencies from `pyproject.toml`.
+3. Add these environment variables, then redeploy:
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | the Neon connection string |
+| `LLM_API_KEY` | Gemini key (leave out for samples only) |
+| `LLM_FALLBACK_API_KEY` | DeepSeek key (optional) |
+| `TRUSTED_PROXY_HEADER` | `X-Real-IP` (Vercel sets it to the client address) |
+| `ENABLED_PACKS` | `receipt_checker` |
+
+Vercel accepts at most 4.5 MB per request. The page shrinks every photo over 3 MB to a JPEG of at most 2000 px before sending it, so phone photos fit. RepoNecromancer needs Docker for its sandbox, so it is not part of this deployment.
+
 ## Deploy (Hugging Face Spaces)
 
 The public demo runs as a free Docker Space. `Dockerfile` starts the Receipt Checker page on port 7860.

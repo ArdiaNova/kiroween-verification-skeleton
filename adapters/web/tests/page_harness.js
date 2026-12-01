@@ -415,6 +415,13 @@ scenarios.a_photo_that_cannot_be_decoded_is_refused = async () => {
   await fire(page.el("camera"), "change");
   return { notice: page.el("notice").textContent, previewHidden: page.el("photo-preview").hidden, cameraValue: page.el("camera").value };
 };
+scenarios.a_photo_just_over_3_mb_is_shrunk = async () => {
+  const page = await startPage({ override: { ...liveOverride } });
+  page.el("photo").files = [{ name: "b.jpg", type: "image/jpeg", size: 3 * 1024 * 1024 + 1, dataUrl: "data:image/jpeg;base64,QklH" }];
+  await fire(page.el("photo"), "change");
+  await fire(page.el("receipt-form"), "submit");
+  return { shrunk: page.shrunk.length, bodies: page.requests.filter((request) => request.path === "/receipt_checker/start").map((request) => request.body) };
+};
 scenarios.a_small_photo_is_sent_unchanged = async () => {
   const page = await startPage({ override: { ...liveOverride } });
   page.el("photo").files = [{ name: "a.jpg", type: "image/jpeg", size: 1024, dataUrl: "data:image/jpeg;base64,QUJD" }];

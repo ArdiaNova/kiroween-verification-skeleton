@@ -15,6 +15,7 @@ from core.storage.sqlalchemy_store import (
     SqlAlchemyStore,
     audit_entries,
     records,
+    driver_url,
     resolve_database_url,
 )
 
@@ -166,3 +167,14 @@ def test_json_columns_hold_plain_json(store: SqlAlchemyStore) -> None:
     with store.engine.connect() as conn:
         raw = conn.execute(sa.text("select claims from records")).scalar_one()
     assert json.loads(raw) == {"total": "5.00"}
+
+
+@pytest.mark.parametrize("url,expected", [
+    ("postgresql://u:p@host/db?sslmode=require", "postgresql+psycopg://u:p@host/db?sslmode=require"),
+    ("postgres://u:p@host/db", "postgresql+psycopg://u:p@host/db"),
+    ("postgresql+psycopg://u:p@host/db", "postgresql+psycopg://u:p@host/db"),
+    ("postgresql+psycopg2://u:p@host/db", "postgresql+psycopg2://u:p@host/db"),
+    ("sqlite:///data.db", "sqlite:///data.db"),
+])
+def test_a_plain_postgres_url_uses_the_psycopg_3_driver(url: str, expected: str) -> None:
+    assert driver_url(url) == expected

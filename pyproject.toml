@@ -15,6 +15,7 @@ dependencies = [
     "fastapi",
     "uvicorn",
     "python-telegram-bot",
+    "psycopg[binary]",  # PostgreSQL driver, used when DATABASE_URL points to PostgreSQL
 ]
 
 [project.optional-dependencies]

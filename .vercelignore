@@ -1,0 +1,5 @@
+# The app does not need these at runtime.
+apps/receipt_checker/samples/images
+apps/receipt_checker/samples/own
+Dockerfile
+render.yaml

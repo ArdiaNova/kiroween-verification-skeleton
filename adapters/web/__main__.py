@@ -13,8 +13,11 @@ import os
 import sys
 from collections.abc import Mapping
 
+from fastapi import FastAPI
+
 from adapters.web.app import create_app, settings_from_env
 from core.config import live_context_from_env
+from core.pipeline import PipelineContext
 from core.errors import StageError
 
 
@@ -26,6 +29,17 @@ def _address(env: Mapping[str, str]) -> tuple[str, int]:
     return host, int(raw_port)
 
 
+def app_from_env(env: Mapping[str, str]) -> tuple[FastAPI, PipelineContext | None]:
+    """The web app and its live context (None without a model), built from settings.
+
+    Raises ValueError or StageError for a bad setting.
+    """
+    settings = settings_from_env(env)
+    ctx = live_context_from_env(env)
+    app = create_app(ctx, enabled_packs=settings.enabled_packs, trusted_proxy_header=settings.trusted_proxy_header)
+    return app, ctx
+
+
 def main(environ: Mapping[str, str] | None = None) -> int:
     env = os.environ if environ is None else environ
     try:
@@ -34,11 +48,8 @@ def main(environ: Mapping[str, str] | None = None) -> int:
         print("uvicorn is not installed, so the web server cannot start. Install uvicorn first.", file=sys.stderr)
         return 1
     try:
-        settings = settings_from_env(env)
         host, port = _address(env)
-        ctx = live_context_from_env(env)
-        app = create_app(ctx, enabled_packs=settings.enabled_packs,
-                         trusted_proxy_header=settings.trusted_proxy_header)
+        app, ctx = app_from_env(env)
     except (ValueError, StageError) as exc:
         print(f"Configuration error: {exc}", file=sys.stderr)
         return 2

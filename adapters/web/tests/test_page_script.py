@@ -502,3 +502,8 @@ def test_nothing_is_shown_or_sent_until_a_sample_is_chosen(report) -> None:
     data = report["trying_a_sample_before_choosing_one"]
     assert data["before"] == {"previewHidden": True, "selected": ""}
     assert (data["notice"], data["role"], data["sampleRequests"]) == ("Choose a sample first.", "alert", 0)
+
+
+def test_a_photo_over_3_mb_is_shrunk_so_it_fits_a_hosts_request_limit(report) -> None:
+    data = report["a_photo_just_over_3_mb_is_shrunk"]
+    assert data["shrunk"] == 1 and data["bodies"] == [{"image_base64": "U01BTEw=", "currency": "USD"}]

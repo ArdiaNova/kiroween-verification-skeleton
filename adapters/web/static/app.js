@@ -8,6 +8,7 @@
   const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
   const CAMERA_TYPES = ["image/heic", "image/heif"]; // some phones save camera photos like this
   const MAX_PHOTO_SIDE = 2000; // pixels on the long side after shrinking, enough to read a receipt
+  const SHRINK_ABOVE = 3 * 1024 * 1024; // larger photos are shrunk: base64 adds a third, and hosts cap request size
   const SEVERITIES = {
     error: { symbol: "\u2716", label: "Error" },
     warning: { symbol: "\u25B2", label: "Warning" },
@@ -433,11 +434,11 @@
     showSamplePreview();
   }
 
-  // A phone camera photo is often larger than 5 MB, or saved as HEIC. Such a photo is
-  // drawn smaller on a canvas and sent as JPEG. A photo that is fine already is sent as is.
+  // A phone camera photo is often larger than 3 MB, or saved as HEIC. Such a photo is
+  // drawn smaller on a canvas and sent as JPEG. A smaller photo is sent as is.
   function needsShrinking(file) {
     const allowedType = IMAGE_TYPES.indexOf(file.type) >= 0;
-    return (allowedType && file.size > MAX_IMAGE_BYTES) || CAMERA_TYPES.indexOf(file.type) >= 0;
+    return (allowedType && file.size > SHRINK_ABOVE) || CAMERA_TYPES.indexOf(file.type) >= 0;
   }
 
   function loadImage(url) {
