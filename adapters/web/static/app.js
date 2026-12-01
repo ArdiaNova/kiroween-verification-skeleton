@@ -58,6 +58,10 @@
 
   const state = { pack: null, live: false, busy: false, reviewId: null, fields: [], samples: new Map(), previewUrl: null, photo: null, allSamples: [], readBy: "" };
   const SAMPLE_MODEL = "sample-replay";
+  const NUMBER = /^-?\d+(\.\d+)?$/;
+  const DATE_TIME = /^\d{4}-\d{2}-\d{2}T/;
+  const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+  const templates = {}; // list path -> keys and kinds of one entry, so an empty entry can be added
   let fieldCounter = 0;
 
   const $ = (id) => document.getElementById(id);
@@ -210,6 +214,7 @@
   async function buildStartBody() {
     const words = profile();
     const text = $("text").value.trim();
+    if (state.photoReady) await state.photoReady; // a large photo may still be shrinking
     const file = words.photo ? (state.photo || $("photo").files[0]) : undefined;
     if (text && file) throw new Error("Use either a photo or text, not both.");
     if (!text && !file) throw new Error(words.noInput);
@@ -251,18 +256,33 @@
     box.appendChild(list);
   }
 
+  function isEntryList(value) {
+    return Array.isArray(value) && value.every((entry) => entry !== null && typeof entry === "object" && !Array.isArray(entry));
+  }
+
+  function listButton(text, onClick) {
+    const button = make("button", "list-action", text);
+    button.type = "button";
+    button.addEventListener("click", () => guarded(onClick));
+    return button;
+  }
+
   function renderValue(parent, label, path, value) {
     if (value !== null && typeof value === "object") {
       const group = make("fieldset", "group");
       group.appendChild(make("legend", "", label));
       const keys = Object.keys(value);
       if (keys.length === 0) group.appendChild(make("p", "hint", "(none)"));
+      const entries = isEntryList(value);
+      if (entries && value.length > 0) templates[path] = value[0];
       keys.forEach((key) => {
         const childLabel = Array.isArray(value) ? "Item " + (Number(key) + 1) : prettify(key);
-        renderValue(group, childLabel, path + "." + key, value[key]);
+        const child = renderValue(group, childLabel, path + "." + key, value[key]);
+        if (entries) child.appendChild(listButton("Remove " + childLabel.toLowerCase(), () => changeList(path, Number(key), null)));
       });
+      if (entries && templates[path]) group.appendChild(listButton("Add item", () => changeList(path, value.length, blankEntry(templates[path]))));
       parent.appendChild(group);
-      return;
+      return group;
     }
     fieldCounter += 1;
     const id = "field-" + fieldCounter;
@@ -275,10 +295,62 @@
     input.value = value === null ? "" : String(value);
     input.setAttribute("autocomplete", "off");
     if (value === null) input.setAttribute("placeholder", "(none)");
+    const text = value === null ? "" : String(value);
+    const dated = DATE_TIME.test(text) || (value === null && /(^|\.)date$/.test(path));
+    if (NUMBER.test(text)) input.setAttribute("inputmode", "decimal");
+    if (dated && value === null) input.setAttribute("placeholder", "(none) YYYY-MM-DD");
     row.appendChild(caption);
     row.appendChild(input);
     parent.appendChild(row);
-    state.fields.push({ path: path, input: input, original: input.value });
+    // textual: a cleared box stays text (""), while a cleared number or date becomes null
+    const textual = value !== null && typeof value === "string" && !NUMBER.test(text) && !dated;
+    state.fields.push({ path: path, input: input, original: input.value, raw: value, textual: textual, dated: dated });
+    return row;
+  }
+
+  function editedValue(field) {
+    const current = field.input.value.trim();
+    if (current === "") return field.textual ? "" : null;
+    if (field.dated && DATE_ONLY.test(current)) return current + "T00:00:00Z"; // a day without a time: midnight UTC
+    return current;
+  }
+
+  function currentValue(field) {
+    return field.input.value.trim() === field.original.trim() ? field.raw : editedValue(field);
+  }
+
+  function blankEntry(template) {
+    const entry = {};
+    Object.keys(template).forEach((key) => {
+      entry[key] = NUMBER.test(String(template[key])) ? "0" : "";
+    });
+    return entry;
+  }
+
+  // The list as it stands in the form, then one entry removed (entry null) or added.
+  function listFromForm(path) {
+    const list = [];
+    state.fields.forEach((field) => {
+      if (field.path.indexOf(path + ".") !== 0) return;
+      const parts = field.path.slice(path.length + 1).split(".");
+      const index = Number(parts[0]);
+      list[index] = list[index] || {};
+      let node = list[index];
+      parts.slice(1, -1).forEach((part) => { node[part] = node[part] || {}; node = node[part]; });
+      node[parts[parts.length - 1]] = currentValue(field);
+    });
+    return list.filter((entry) => entry !== undefined);
+  }
+
+  async function changeList(path, index, entry) {
+    const list = listFromForm(path);
+    if (entry === null) list.splice(index, 1);
+    else list.push(entry);
+    const changes = collectChanges();
+    Object.keys(changes).forEach((key) => { if (key.indexOf(path + ".") === 0) delete changes[key]; });
+    changes[path] = list;
+    showReview(await api("POST", reviewPath("edit"), { changes: changes }));
+    showNotice(entry === null ? "Removed. The checks ran again." : "Added an empty entry. Fill it in, then save.", "success");
   }
 
   function renderForm(claims) {
@@ -360,8 +432,7 @@
   function collectChanges() {
     const changes = {};
     state.fields.forEach((field) => {
-      const current = field.input.value.trim();
-      if (current !== field.original.trim()) changes[field.path] = current === "" ? null : current;
+      if (field.input.value.trim() !== field.original.trim()) changes[field.path] = editedValue(field);
     });
     return changes;
   }
@@ -518,14 +589,16 @@
   }
 
   function onPhotoChange() {
-    return usePhoto($("photo").files[0], $("photo"));
+    state.photoReady = usePhoto($("photo").files[0], $("photo"));
+    return state.photoReady;
   }
 
   function onCameraChange() {
     const camera = $("camera");
     const file = camera.files && camera.files[0];
     $("photo").value = ""; // the camera photo replaces any picked file
-    return usePhoto(file, camera);
+    state.photoReady = usePhoto(file, camera);
+    return state.photoReady;
   }
 
   // "Take a photo" only makes sense on a touch screen. A laptop already has the file picker.

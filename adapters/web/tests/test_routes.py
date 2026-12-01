@@ -636,3 +636,17 @@ def test_the_private_sample_store_is_removed_when_the_app_is_discarded(monkeypat
     del web, app
     gc.collect()
     assert not Path(folders[0]).exists()
+
+
+def test_replacing_the_item_list_adds_and_removes_items_and_reruns_the_checks() -> None:
+    ctx, _ = build_ctx()
+    web = browser(make_app(ctx))
+    review = web.post("/receipt_checker/sample/clean_usd").json()
+    items = review["claims"]["items"]
+    added = web.post(f"/review/{review['review_id']}/edit", json={"changes": {"items": [*items, {
+        "name": "", "quantity": "0", "unit_price": "0", "line_total": "0"}]}}).json()
+    assert len(added["claims"]["items"]) == len(items) + 1 and rule_ids(added) == []
+    removed = web.post(f"/review/{review['review_id']}/edit", json={"changes": {"items": items[1:]}}).json()
+    assert len(removed["claims"]["items"]) == len(items) - 1 and rule_ids(removed) == ["line_sum_matches_subtotal"]
+    record = web.post(f"/review/{review['review_id']}/approve").json()
+    assert [entry["field_path"] for entry in record["audit"]] == ["$", "items", "items"]

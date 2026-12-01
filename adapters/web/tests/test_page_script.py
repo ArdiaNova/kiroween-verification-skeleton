@@ -319,7 +319,7 @@ def test_model_output_that_looks_like_html_is_shown_as_plain_text(report) -> Non
     data = report["hostile_model_output_is_shown_as_text"]
     assert data["store"] == "<img src=x onerror=alert(1)>" and data["firstItem"] == "<script>alert(2)</script>"
     assert "<b>bold</b> <img src=x onerror=alert(1)>" in data["findingsText"] and '"note": "<img src=x onerror=alert(1)>"' in data["findingsText"]
-    assert set(data["createdTags"]) <= {"p", "h3", "ul", "li", "span", "details", "summary", "pre", "fieldset", "legend", "div", "label", "input", "option"}
+    assert set(data["createdTags"]) <= {"p", "h3", "ul", "li", "span", "details", "summary", "pre", "fieldset", "legend", "div", "label", "input", "option", "button"}
     assert not {"img", "script", "iframe", "b", "a", "style"} & set(data["createdTags"])
 
 
@@ -525,3 +525,13 @@ def test_the_review_says_which_model_read_it_and_that_rules_checked_it(report) -
     assert data["after"]["readBy"].startswith("Read by gemini-test in ") and data["after"]["readBy"].endswith(
         "The numbers were checked by rules, not by the model.")
     assert data["sampleLine"] == "Sample: a recorded model answer, checked by the rules just now."
+
+
+def test_clearing_text_numbers_and_dates_and_changing_the_item_list(report) -> None:
+    data = report["editing_values_and_the_item_list"]
+    save, remove, add = data["edits"]
+    assert save == {"store": "", "tax": None, "date": "2026-06-02T00:00:00Z"}  # text stays text, a day gets midnight UTC
+    b2 = {"name": "B2", "quantity": "2", "unit_price": "1.00", "line_total": "2.00"}
+    assert remove == {"items": [b2]}  # the pending name edit is kept inside the new list
+    assert add["items"][-1] == {"name": "", "quantity": "0", "unit_price": "0", "line_total": "0"} and len(add["items"]) == 3
+    assert data["inputmode"] == "decimal"

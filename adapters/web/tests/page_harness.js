@@ -437,6 +437,29 @@ scenarios.the_review_says_who_read_it = async () => {
   await fire(sample.el("sample-button"), "click");
   return { seenWhileReading, after, sampleLine: sample.el("read-by").textContent };
 };
+scenarios.editing_values_and_the_item_list = async () => {
+  const review = { review_id: fixtures.review_id, pack: "receipt_checker", status: "pending", model: "m", edits: [], findings: [],
+    claims: { store: "Shop", date: "2026-05-01T10:00:00Z", tax: "1.00", total: "3.00",
+      items: [{ name: "A", quantity: "1", unit_price: "1.00", line_total: "1.00" }, { name: "B", quantity: "2", unit_price: "1.00", line_total: "2.00" }] } };
+  const page = await startPage({ override: { ["POST /receipt_checker/sample/" + names.clean]: { status: 200, body: review },
+    ["POST /review/" + fixtures.review_id + "/edit"]: { status: 200, body: review } } });
+  page.el("sample-select").value = names.clean;
+  await fire(page.el("sample-button"), "click");
+  const edits = () => page.requests.filter((r) => r.path.endsWith("/edit")).map((r) => r.body.changes);
+  page.field("Store").element.value = "";
+  page.field("Tax").element.value = "";
+  page.field("Date").element.value = "2026-06-02";
+  await fire(page.el("save-button"), "click");
+  const findButton = (text) => {
+    const all = []; const walk = (node) => { (node.children || []).forEach((c) => { if (c.tagName === "BUTTON") all.push(c); walk(c); }); };
+    walk(page.el("edit-form")); return all.find((b) => b.textContent === text);
+  };
+  page.fields().find((f) => f.label === "Name" && f.group[1] === "Item 2").element.value = "B2";
+  await fire(findButton("Remove item 1"), "click");
+  await fire(findButton("Add item"), "click");
+  const inputmode = page.field("Total").element.getAttribute("inputmode");
+  return { edits: edits(), inputmode };
+};
 scenarios.host_errors_get_plain_messages = async () => {
   const notices = [];
   for (const status of [504, 413, 503, 500]) {

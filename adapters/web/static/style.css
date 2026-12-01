@@ -421,3 +421,9 @@ summary {
     width: auto;
   }
 }
+
+/* Add and remove buttons in the review form's lists */
+.list-action {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+}
