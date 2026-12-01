@@ -128,7 +128,7 @@ Notes: the free service sleeps when idle, so the first visit can take about a mi
 
 ## Supported currencies
 
-Receipt Checker supports **USD** and **IDR**. On the web page the currency choice shows USD first and selected, then IDR. Every live read sends the choice as a hint. The printed currency wins when the receipt clearly shows one, and USD is used when a receipt shows no currency and no choice is given (Telegram). A receipt in any other currency is rejected with a clear error, and amounts are never converted or relabeled. Rules round every amount to the currency's minor unit (USD: 2 decimals, IDR: 0) before comparing, and never compare records of different currencies.
+Receipt Checker supports **USD** and **IDR**. The default is USD: on the web page the currency choice shows USD first and selected, then IDR. Every live read sends the choice as a hint. The printed currency wins when the receipt clearly shows one, and USD is used when a receipt shows no currency and no choice is given (Telegram). A receipt in any other currency is rejected with a clear error, and amounts are never converted or relabeled. Rules round every amount to the currency's minor unit (USD: 2 decimals, IDR: 0) before comparing, and never compare records of different currencies.
 
 ## Sample data
 
