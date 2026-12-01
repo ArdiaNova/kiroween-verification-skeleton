@@ -143,3 +143,11 @@ def test_samples_run_through_the_pipeline_with_a_fake_client_and_a_mocked_sandbo
     assert [f.severity for f in review.findings] == [Severity.error]
     assert "x=0" in review.findings[0].message
     assert sandbox.calls[0][0].strip() == (SAMPLES / f"{name}.py").read_text(encoding="utf-8").strip()
+
+
+def test_a_recorded_result_says_so_in_the_message_and_the_evidence() -> None:
+    from apps.repo_necromancer.postverify import RECORDED_NOTE, _finding
+    claims = CodeClaims.model_validate_json((Path(generate.__file__).parent / "planted_rounding.json").read_text())
+    result = TestResult("test_claim_1", "failed", 200, "x=-1.0", "AssertionError: ", recorded=True)
+    finding = _finding(claims.claims[0], result)
+    assert finding.message.endswith(RECORDED_NOTE) and finding.evidence["recorded_run"] is True

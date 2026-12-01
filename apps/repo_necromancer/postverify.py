@@ -20,7 +20,7 @@ from core.models import Finding, RuleContext, Severity
 RunTests = Callable[[str, str, Mapping[str, str]], list[TestResult]]
 
 
-def _testable(claims: CodeClaims) -> list[CodeClaim]:
+def testable_claims(claims: CodeClaims) -> list[CodeClaim]:
     """Claims that testgen accepts, in order. The others are left to the structural rules."""
     good = []
     for claim in claims.claims:
@@ -32,16 +32,22 @@ def _testable(claims: CodeClaims) -> list[CodeClaim]:
     return good
 
 
+RECORDED_NOTE = " (Recorded run: this server has no Docker sandbox.)"
+
+
 def _finding(claim: CodeClaim, result: TestResult) -> Finding:
     evidence = {"claim_id": claim.id, "statement": claim.statement, "kind": claim.kind}
+    note = RECORDED_NOTE if result.recorded else ""
+    if result.recorded:
+        evidence["recorded_run"] = True
     if result.status == "passed":
-        message = f"Claim {claim.id}: no counterexample found in {result.examples} examples."
+        message = f"Claim {claim.id}: no counterexample found in {result.examples} examples.{note}"
         return Finding(rule_id="claim_test", severity=Severity.info, message=message, evidence=evidence)
     evidence |= {"counterexample": result.counterexample, "error": result.error}
     if result.status == "failed":
-        message = f"Claim {claim.id} broke: {claim.statement} Smallest counterexample: {result.counterexample}."
+        message = f"Claim {claim.id} broke: {claim.statement} Smallest counterexample: {result.counterexample}.{note}"
     else:
-        message = f"Claim {claim.id} could not be tested: {result.error}."
+        message = f"Claim {claim.id} could not be tested: {result.error}.{note}"
     return Finding(rule_id="claim_test", severity=Severity.error, message=message, evidence=evidence)
 
 
@@ -50,7 +56,7 @@ def make_post_verify(
 ) -> Callable[[CodeClaims, RuleContext], list[Finding]]:
     """Build the hook. `run` and `environ` can be replaced in tests."""
     def post_verify(claims: CodeClaims, ctx: RuleContext) -> list[Finding]:
-        testable = _testable(claims)
+        testable = testable_claims(claims)
         if not testable:
             return []
         module = generate_module(claims.model_copy(update={"claims": testable}))

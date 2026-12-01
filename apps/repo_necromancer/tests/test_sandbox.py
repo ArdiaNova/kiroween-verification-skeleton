@@ -161,3 +161,24 @@ def test_runner_picks_the_shortest_counterexample_of_a_failure_group() -> None:
 
     group = ExceptionGroup("g", [_noted("Failing test case: t(\n    x=-1e300,\n)"), _noted("Failing test case: t(\n    x=-1.0,\n)")])
     assert _counterexample(group) == "x=-1.0"
+
+
+def test_a_bundled_sample_replays_its_recorded_run_when_docker_is_missing(monkeypatch) -> None:
+    from apps.repo_necromancer.samples.record_runs import sample_modules
+    monkeypatch.setattr(sandbox, "docker_available", lambda: False)
+    monkeypatch.setattr(sandbox.subprocess, "Popen", lambda *a, **k: pytest.fail("a process was started"))
+    modules = sample_modules()
+    assert len(modules) == 3
+    for _, source, module in modules:
+        results = run_tests(source, module, {})
+        assert results and all(result.recorded for result in results)
+        with pytest.raises(StageError, match="Docker is not available"):
+            run_tests(source, module + "\n# edited", {})  # an edited test module has no recording
+
+
+def test_every_bundled_sample_has_an_up_to_date_recording() -> None:
+    import json
+    from apps.repo_necromancer.samples.record_runs import sample_modules
+    recorded = json.loads(sandbox.RECORDED_RUNS.read_text(encoding="utf-8"))
+    keys = {sandbox.recording_key(source, module) for _, source, module in sample_modules()}
+    assert keys == set(recorded), "run: python -m apps.repo_necromancer.samples.record_runs"

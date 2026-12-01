@@ -1,0 +1,29 @@
+{
+  "679f27911474e27dd737e9394a2fbadd96ce7a684d36ca4dce55fb5723ea798f": [
+    {
+      "counterexample": "x=''",
+      "error": "ZeroDivisionError: division by zero",
+      "examples": 200,
+      "status": "failed",
+      "test": "test_claim_1"
+    }
+  ],
+  "8a88397a6ac11aba1493b9bca9a2d138c58ff6fadb3be2fa343654e754785048": [
+    {
+      "counterexample": "x=-1.0",
+      "error": "AssertionError: ",
+      "examples": 200,
+      "status": "failed",
+      "test": "test_claim_1"
+    }
+  ],
+  "b9ac37c6e24b44ac2ab79cd5918834ae0da9183e2b3fa6abdc634250ef3bb15b": [
+    {
+      "counterexample": "x=0",
+      "error": "AssertionError: ",
+      "examples": 200,
+      "status": "failed",
+      "test": "test_claim_1"
+    }
+  ]
+}

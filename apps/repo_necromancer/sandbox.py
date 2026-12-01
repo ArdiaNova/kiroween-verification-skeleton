@@ -1,12 +1,17 @@
 """Run generated tests in a Docker container with no network access.
 
-There is no subprocess fallback: without Docker nothing runs. Unless
+There is no subprocess fallback: without Docker no code runs. Unless
 ALLOW_FREEFORM_CODE is true, only the bundled sample functions (samples/*.py) run.
+A host without Docker (a serverless demo) can still show the bundled samples: their
+results were recorded with Docker (samples/recorded_runs.json, made by
+samples/record_runs.py) and are returned only for the exact same source and tests,
+marked as recorded. An edited claim or source has no recording and is refused.
 The runner prints its result on stdout, so code that runs in the sandbox could
 forge that line. That only changes the report for its own run.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -21,6 +26,7 @@ from core.errors import StageError
 
 HERE = Path(__file__).parent
 BUNDLED_DIR = HERE / "samples"
+RECORDED_RUNS = BUNDLED_DIR / "recorded_runs.json"
 IMAGE = "repo-necromancer-sandbox:1"
 TIMEOUT_SECONDS = 20
 MEMORY = "256m"
@@ -38,6 +44,7 @@ class TestResult:
     examples: int | None
     counterexample: str | None
     error: str | None
+    recorded: bool = False  # True: replayed from a Docker run recorded earlier, not run now
 
 
 def _fail(message: str) -> StageError:
@@ -81,13 +88,25 @@ def docker_command(workdir: Path, name: str) -> list[str]:
 
 
 def check_allowed(source: str, environ: Mapping[str, str]) -> None:
-    """Raise StageError unless this source may run now."""
+    """Raise StageError unless this source may run."""
     if len(source.encode("utf-8")) > MAX_SOURCE_BYTES:
         raise _fail("The source is too large to run.")
     if not freeform_allowed(environ) and not is_bundled(source):
         raise _fail("Only the bundled sample functions can run. Free-form code is switched off.")
-    if not docker_available():
-        raise _fail("Docker is not available, so no code was run. There is no fallback.")
+
+
+def recording_key(source: str, test_module: str) -> str:
+    return hashlib.sha256((source.strip() + "\0" + test_module).encode("utf-8")).hexdigest()
+
+
+def recorded_results(source: str, test_module: str, path: Path = RECORDED_RUNS) -> list[TestResult] | None:
+    """The recorded results for exactly this bundled source and test module, or None."""
+    if not path.is_file() or not is_bundled(source):
+        return None
+    entries = json.loads(path.read_text(encoding="utf-8")).get(recording_key(source, test_module))
+    if entries is None:
+        return None
+    return [TestResult(**{**entry, "recorded": True}) for entry in entries]
 
 
 def parse_output(output: str) -> list[TestResult]:
@@ -129,6 +148,11 @@ def _execute(command: list[str], name: str) -> tuple[str, int]:
 def run_tests(source: str, test_module: str, environ: Mapping[str, str]) -> list[TestResult]:
     """Run test_module against source in the sandbox. Raises StageError("verify") on any failure to run."""
     check_allowed(source, environ)
+    if not docker_available():
+        recorded = recorded_results(source, test_module)
+        if recorded is not None:
+            return recorded
+        raise _fail("Docker is not available, so no code was run. There is no fallback.")
     with tempfile.TemporaryDirectory(prefix="necro_") as tmp:
         workdir = Path(tmp)
         _write_files(workdir, source, test_module)
