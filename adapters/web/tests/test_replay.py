@@ -9,7 +9,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 import core.pack as pack_module
-from adapters.web.replay import HISTORY_TEXT, NoLimiter, ReplayClient, load_samples, replay_sample
+from adapters.web.replay import HISTORY_MODEL, NoLimiter, ReplayClient, load_samples, replay_sample
 from apps.receipt_checker.pack import PACK
 from apps.receipt_checker.samples import generate
 from apps.receipt_checker.schema import ReceiptClaims
@@ -145,22 +145,22 @@ def test_replaying_a_sample_runs_the_real_pipeline_and_labels_the_model() -> Non
     assert (count(ctx, reviews), count(ctx, records), count(ctx, request_log)) == (1, 0, 0)
 
 
-def test_history_is_seeded_once_per_visitor_and_never_shared() -> None:
+def test_history_is_seen_by_the_checks_but_never_saved() -> None:
     register(PACK)
     ctx, samples = make_ctx(), load_samples(SAMPLES_DIR, ReceiptClaims)
     sample = samples["planted_unusual_price_usd"]
     for _ in range(3):
         assert [f.rule_id for f in replay_sample(ctx, PACK, sample, "alice").findings] == ["unusual_price"]
-    assert len(ctx.store.list("receipt_checker", "alice", 200)) == 4 and ctx.store.list("receipt_checker", "bob", 200) == []
     assert [f.rule_id for f in replay_sample(ctx, PACK, sample, "bob").findings] == ["unusual_price"]
-    assert len(ctx.store.list("receipt_checker", "bob", 200)) == 4 and len(ctx.store.list("receipt_checker", "alice", 200)) == 4
-    assert count(ctx, reviews) == 4  # one pending review per click, none left over from seeding
+    assert count(ctx, records) == 0  # only Approve saves a Record
+    assert count(ctx, reviews) == 4 and count(ctx, request_log) == 0
 
 
-def test_seeding_goes_through_start_and_approve_with_the_history_text() -> None:
+def test_history_records_are_labelled_and_owned_by_the_visitor() -> None:
     register(PACK)
     ctx, samples = make_ctx(), load_samples(SAMPLES_DIR, ReceiptClaims)
-    replay_sample(ctx, PACK, samples["planted_possible_duplicate_idr"], "alice")
-    (saved,) = ctx.store.list("receipt_checker", "alice", 200)
-    assert saved.owner == "alice" and saved.model == "sample-replay" and saved.audit[0].kind == "extraction"
-    assert HISTORY_TEXT  # the placeholder text for the earlier receipts is a fixed, non-blank string
+    review = replay_sample(ctx, PACK, samples["planted_possible_duplicate_idr"], "alice")
+    (finding,) = review.findings
+    assert finding.rule_id == "possible_duplicate"
+    assert finding.evidence["matching_record_ids"] == ["sample-history-0"]
+    assert HISTORY_MODEL == "sample-history" and ctx.store.list("receipt_checker", "alice", 200) == []

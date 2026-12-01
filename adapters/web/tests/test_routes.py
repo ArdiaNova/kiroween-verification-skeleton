@@ -389,46 +389,36 @@ def test_the_listing_has_every_sample_with_its_printed_text_and_a_rejection_flag
     assert not any(".history" in item["name"] for item in listing) and set(listing[0]) == {"name", "text", "expected_rejection"}
 
 
-def test_the_duplicate_and_unusual_price_samples_fire_only_because_the_history_was_seeded_for_the_same_visitor() -> None:
-    dup, unusual = sample_json("planted_possible_duplicate_idr"), sample_json("planted_unusual_price_usd")
-    ctx, _ = build_ctx([dup, dup, unusual, unusual])
+def test_history_samples_warn_without_saving_anything() -> None:
+    dup = sample_json("planted_possible_duplicate_idr")
+    ctx, _ = build_ctx([dup])
     app = make_app(ctx)
-    alice, bob = browser(app, ALICE_IP), browser(app, BOB_IP)
-    assert ctx.store.list("receipt_checker", ALICE_IP, 200) == []
+    alice = browser(app, ALICE_IP)
     seeded = alice.post("/receipt_checker/sample/planted_possible_duplicate_idr").json()
-    alice_records = {r.id for r in ctx.store.list("receipt_checker", ALICE_IP, 200)}
-    assert rule_ids(seeded) == ["possible_duplicate"] and len(alice_records) == 1
-    assert set(seeded["findings"][0]["evidence"]["matching_record_ids"]) == alice_records
-    # the same receipt typed in live: Alice has the history, Bob has none
-    assert rule_ids(alice.post("/receipt_checker/start", json={"text": "x"}).json()) == ["possible_duplicate"]
-    assert bob.post("/receipt_checker/start", json={"text": "x"}).json()["findings"] == []
-    assert ctx.store.list("receipt_checker", BOB_IP, 200) == []  # Bob never saw Alice's records
-    # the unusual price works the same way
+    assert rule_ids(seeded) == ["possible_duplicate"]
+    assert seeded["findings"][0]["evidence"]["matching_record_ids"] == ["sample-history-0"]
     prices = alice.post("/receipt_checker/sample/planted_unusual_price_usd").json()
     assert rule_ids(prices) == ["unusual_price"] and prices["findings"][0]["evidence"]["earlier_price_count"] == 4
-    assert rule_ids(alice.post("/receipt_checker/start", json={"text": "x"}).json()) == ["unusual_price"]
-    assert bob.post("/receipt_checker/start", json={"text": "x"}).json()["findings"] == []
+    assert count(ctx, records) == 0  # a sample click never saves a Record
+    # a live reading of the same receipt has no history: the sample's history was never saved
+    assert alice.post("/receipt_checker/start", json={"text": "x"}).json()["findings"] == []
 
 
-def test_a_second_visitor_gets_their_own_history_not_the_first_visitors() -> None:
-    ctx, _ = build_ctx()
-    app = make_app(ctx)
-    first = browser(app, ALICE_IP).post("/receipt_checker/sample/planted_possible_duplicate_idr").json()
-    second = browser(app, BOB_IP).post("/receipt_checker/sample/planted_possible_duplicate_idr").json()
-    first_ids = {r.id for r in ctx.store.list("receipt_checker", ALICE_IP, 200)}
-    second_ids = {r.id for r in ctx.store.list("receipt_checker", BOB_IP, 200)}
-    assert first_ids and second_ids and not (first_ids & second_ids)
-    assert set(first["findings"][0]["evidence"]["matching_record_ids"]) == first_ids
-    assert set(second["findings"][0]["evidence"]["matching_record_ids"]) == second_ids
-
-
-def test_clicking_a_history_sample_again_does_not_pile_up_records() -> None:
+def test_clicking_a_history_sample_again_still_saves_nothing() -> None:
     ctx, _ = build_ctx()
     web = browser(make_app(ctx))
     for _ in range(5):
-        response = web.post("/receipt_checker/sample/planted_unusual_price_usd")
-        assert rule_ids(response.json()) == ["unusual_price"]
-    assert len(ctx.store.list("receipt_checker", ALICE_IP, 200)) == 4  # the four earlier prices, once
+        assert rule_ids(web.post("/receipt_checker/sample/planted_unusual_price_usd").json()) == ["unusual_price"]
+    assert count(ctx, records) == 0 and ctx.store.list("receipt_checker", ALICE_IP, 200) == []
+
+
+def test_approving_a_history_sample_saves_only_that_one_record() -> None:
+    ctx, _ = build_ctx()
+    web = browser(make_app(ctx))
+    review = web.post("/receipt_checker/sample/planted_possible_duplicate_idr").json()
+    record = web.post(f"/review/{review['review_id']}/approve").json()
+    (saved,) = ctx.store.list("receipt_checker", ALICE_IP, 200)
+    assert saved.id == record["record_id"] == review["review_id"]
 
 
 def test_samples_without_history_save_no_record() -> None:

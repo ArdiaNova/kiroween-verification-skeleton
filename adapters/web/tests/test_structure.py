@@ -69,7 +69,7 @@ def test_a_route_only_calls_pipeline_functions_and_adapter_helpers() -> None:
 def test_the_pipeline_names_the_routes_call_are_the_real_core_pipeline_functions() -> None:
     for name in ("start", "edit", "approve", "reject"):
         assert getattr(app_module, name) is getattr(core.pipeline, name)
-    assert replay_module.start is core.pipeline.start and replay_module.approve is core.pipeline.approve
+    assert replay_module.start is core.pipeline.start and not hasattr(replay_module, "approve")  # samples never approve
 
 
 def test_a_route_stays_short() -> None:
@@ -83,12 +83,8 @@ def test_the_adapter_does_not_import_the_stages_it_must_not_run_itself() -> None
             node.module for node in ast.walk(parse(module)) if isinstance(node, ast.ImportFrom) and node.module
         } | {alias.name for node in ast.walk(parse(module)) if isinstance(node, ast.Import) for alias in node.names}
         assert not (imported & FORBIDDEN_CORE_MODULES), (module.__name__, imported & FORBIDDEN_CORE_MODULES)
-    # core.verify is imported by the replay module for one constant only, the history size
-    verify_imports = [
-        [alias.name for alias in node.names]
-        for node in ast.walk(parse(replay_module)) if isinstance(node, ast.ImportFrom) and node.module == "core.verify"
-    ]
-    assert verify_imports == [["HISTORY_LIMIT"]]
+    for module in (app_module, replay_module):
+        assert not any(isinstance(node, ast.ImportFrom) and node.module == "core.verify" for node in ast.walk(parse(module)))
     assert not any(isinstance(node, ast.ImportFrom) and node.module == "core.verify" for node in ast.walk(parse(app_module)))
 
 

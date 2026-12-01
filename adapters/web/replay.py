@@ -6,8 +6,9 @@ they do for a live receipt. NoLimiter replaces the rate limiter, so a sample cli
 uses a request slot and never locks a visitor out.
 
 Samples that need earlier Records (a duplicate, an unusual price) get them from their
-.history.json file: each earlier receipt goes through start and approve for the SAME
-visitor, once. A visitor never sees another visitor's history.
+.history.json file. Those earlier receipts are shown to the checks of that one review only,
+through HistoryStore. They are never saved, so a sample click adds nothing to the visitor's
+records: only Approve saves.
 """
 
 from __future__ import annotations
@@ -18,12 +19,12 @@ from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
 
-from core.models import Review
+from core.models import Record, Review
 from core.pack import DomainPack
-from core.pipeline import PipelineContext, approve, start
-from core.verify import HISTORY_LIMIT
+from core.pipeline import PipelineContext, start
+from core.storage.base import Storage
 
-HISTORY_TEXT = "Earlier receipt from the sample history."
+HISTORY_MODEL = "sample-history"
 
 
 class ReplayClient:
@@ -92,17 +93,48 @@ def load_samples(directory: Path, schema: type[BaseModel]) -> dict[str, SampleDa
     return samples
 
 
-def _seed_history(ctx: PipelineContext, pack: DomainPack, sample: SampleData, visitor_id: str) -> None:
-    """Save the sample's earlier receipts for this visitor. A receipt already saved is skipped."""
-    saved = [record.claims for record in ctx.store.list(pack.name, visitor_id, HISTORY_LIMIT)]
-    for earlier in sample.history:
-        if pack.schema.model_validate_json(earlier).model_dump(mode="json") in saved:
-            continue
-        review = start(replace(ctx, client=ReplayClient(earlier)), pack.name, text=HISTORY_TEXT, visitor_id=visitor_id)
-        approve(ctx, review.id, visitor_id=visitor_id)
+class HistoryStore:
+    """A Storage that adds a sample's earlier receipts to list(), and saves nothing itself."""
+
+    def __init__(self, base: Storage, extra: list[Record]) -> None:
+        self._base = base
+        self._extra = extra
+
+    def list(self, pack: str, owner: str, limit: int) -> list[Record]:
+        extra = [r for r in self._extra if r.pack == pack and r.owner == owner]
+        return (extra + self._base.list(pack, owner, limit))[:limit]
+
+    def get(self, record_id: str) -> Record:
+        return self._base.get(record_id)
+
+    def save(self, record: Record) -> str:
+        return self._base.save(record)
+
+
+def history_records(ctx: PipelineContext, pack: DomainPack, sample: SampleData, visitor_id: str) -> list[Record]:
+    """The sample's earlier receipts as unsaved Records of this visitor."""
+    now = ctx.clock()
+    return [
+        Record(
+            id=f"sample-history-{index}",
+            pack=pack.name,
+            owner=visitor_id,
+            claims=pack.schema.model_validate_json(earlier).model_dump(mode="json"),
+            findings=[],
+            model=HISTORY_MODEL,
+            prompt_version=pack.prompt_version,
+            approved_at=now,
+        )
+        for index, earlier in enumerate(sample.history)
+    ]
 
 
 def replay_sample(ctx: PipelineContext, pack: DomainPack, sample: SampleData, visitor_id: str) -> Review:
-    """Run a sample through start for this visitor, after seeding its history."""
-    _seed_history(ctx, pack, sample, visitor_id)
-    return start(replace(ctx, client=ReplayClient(sample.claims)), pack.name, text=sample.text, visitor_id=visitor_id)
+    """Run a sample through start for this visitor. Its history is seen by the checks only."""
+    store = HistoryStore(ctx.store, history_records(ctx, pack, sample, visitor_id)) if sample.history else ctx.store
+    return start(
+        replace(ctx, client=ReplayClient(sample.claims), store=store),
+        pack.name,
+        text=sample.text,
+        visitor_id=visitor_id,
+    )
