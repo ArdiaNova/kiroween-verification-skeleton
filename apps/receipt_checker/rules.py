@@ -100,24 +100,37 @@ def _median(values: list[Decimal]) -> Decimal:
 # ---- arithmetic rules ----------------------------------------------------------
 
 
+def _line_sum_target(claims: ReceiptClaims) -> tuple[str, Decimal] | None:
+    """What the line totals must add up to: the subtotal, or else the total of a simple
+    receipt (no tax, no other charges, at least one item), such as a handwritten nota."""
+    if claims.subtotal is not None:
+        return "subtotal", claims.subtotal
+    if claims.tax is None and claims.other_charges is None and claims.items:
+        return "total", claims.total
+    return None
+
+
 def line_sum_matches_subtotal(claims: ReceiptClaims, ctx: RuleContext) -> list[Finding]:
-    """Error if the line totals do not add up to the subtotal. Skipped if subtotal is null."""
-    if claims.subtotal is None:
+    """Error if the line totals do not add up to the subtotal.
+
+    With no subtotal, a receipt with no tax and no other charges is checked against its
+    total instead. Otherwise a null subtotal skips the check.
+    """
+    target = _line_sum_target(claims)
+    if target is None:
         return []
+    name, raw = target
     cur = claims.currency
     line_sum = _sum((_round(item.line_total, cur) for item in claims.items), cur)
-    subtotal = _round(claims.subtotal, cur)
-    if not _differs(line_sum, subtotal, cur):
+    expected = _round(raw, cur)
+    if not _differs(line_sum, expected, cur):
         return []
-    message = (
-        f"The line totals add up to {_money(line_sum, cur)}, "
-        f"but the subtotal is {_money(subtotal, cur)}."
-    )
+    message = f"The line totals add up to {_money(line_sum, cur)}, but the {name} is {_money(expected, cur)}."
     evidence = {
         "currency": cur,
         "line_total_sum": _text(line_sum),
-        "subtotal": _text(subtotal),
-        "difference": _text(_CTX.subtract(subtotal, line_sum)),
+        name: _text(expected),
+        "difference": _text(_CTX.subtract(expected, line_sum)),
         "item_count": len(claims.items),
         "tolerance": _text(_tolerance(cur)),
     }

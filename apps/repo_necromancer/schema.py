@@ -7,7 +7,9 @@ schema: the `unsupported_kind` rule flags it, so the reviewer sees it.
 """
 from __future__ import annotations
 
-from pydantic import Field
+from typing import Annotated, Any
+
+from pydantic import BeforeValidator, Field
 
 from core.models import Claim
 
@@ -22,13 +24,23 @@ REQUIRED_PARAMS: dict[str, tuple[str, ...]] = {
 MAX_SOURCE_CHARS = 20_000
 
 
+def _blank_for_null(value: Any) -> Any:
+    """A param the reviewer cleared arrives as null. It is blank, so missing_params reports it."""
+    if isinstance(value, dict):
+        return {key: "" if item is None else item for key, item in value.items()}
+    return value
+
+
+Params = Annotated[dict[str, str], BeforeValidator(_blank_for_null)]
+
+
 class CodeClaim(Claim):
     id: str = Field(description='Short id for the claim, for example "c1".')
     statement: str = Field(description="The claim in one sentence, as the description makes it.")
     kind: str = Field(
         description="Kind of claim. One of: " + ", ".join(CLAIM_KINDS) + "."
     )
-    params: dict[str, str] = Field(
+    params: Params = Field(
         description=(
             "Values the test needs, all as strings. Keys: function (function name), "
             "arg_type (int, float, str or decimal), min and max (only for bounded), "

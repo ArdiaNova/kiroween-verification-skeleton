@@ -158,9 +158,24 @@ def test_line_sum_does_not_trigger_when_they_match() -> None:
     assert line_sum_matches_subtotal(make(), CTX) == []
 
 
-def test_line_sum_is_skipped_when_the_subtotal_is_null() -> None:
+def test_line_sum_is_skipped_when_the_subtotal_is_null_and_the_receipt_has_tax_or_other_charges() -> None:
     assert line_sum_matches_subtotal(make(subtotal=None), CTX) == []
-    assert line_sum_matches_subtotal(make(subtotal=None, tax=None, items=[item(line_total="99")]), CTX) == []
+    assert line_sum_matches_subtotal(make(subtotal=None, tax=None, other_charges="1000", items=[item(line_total="99")]), CTX) == []
+
+
+def test_without_subtotal_tax_and_other_charges_the_lines_must_add_up_to_the_total() -> None:
+    # a handwritten nota: 95000 + 48000 + 12000 = 155000, but the total says 130000
+    nota = [item("daging ayam", "2.5", "38000", "95000"), item("bawang merah", "1.2", "40000", "48000"),
+            item("cabe", "0.2", "60000", "12000")]
+    (finding,) = line_sum_matches_subtotal(make(subtotal=None, tax=None, other_charges=None, items=nota, total="130000"), CTX)
+    assert finding.message == "The line totals add up to 155000 IDR, but the total is 130000 IDR."
+    assert finding.evidence == {"currency": "IDR", "line_total_sum": "155000", "total": "130000",
+                                "difference": "-25000", "item_count": 3, "tolerance": "0"}
+    assert line_sum_matches_subtotal(make(subtotal=None, tax=None, other_charges=None, items=nota, total="155000"), CTX) == []
+
+
+def test_a_receipt_with_only_a_total_and_no_items_is_not_checked() -> None:
+    assert line_sum_matches_subtotal(make(subtotal=None, tax=None, other_charges=None, items=[], total="5000"), CTX) == []
 
 
 def test_a_null_subtotal_is_never_treated_as_zero() -> None:
@@ -601,8 +616,9 @@ def test_pipeline_finds_the_planted_arithmetic_errors() -> None:
     assert all(f.severity is Severity.error for f in review.findings)
 
 
-def test_pipeline_null_subtotal_and_tax_skip_the_arithmetic_checks() -> None:
-    assert run({**BASE, "subtotal": None, "tax": None, "total": "1"}).findings == []
+def test_pipeline_null_subtotal_and_tax_check_the_lines_against_the_total() -> None:
+    assert run({**BASE, "subtotal": None, "tax": None, "total": "55000"}).findings == []  # 50000 + 5000
+    assert ids(run({**BASE, "subtotal": None, "tax": None, "total": "1"})) == ["line_sum_matches_subtotal"]
 
 
 def test_pipeline_flags_a_future_date_using_the_injected_clock() -> None:
@@ -1066,3 +1082,14 @@ def test_no_date_never_gives_a_date_or_duplicate_finding_whatever_the_history_da
     ctx = RuleContext(now=NOW, history=history)
     undated = make(date=None)
     assert implausible_date(undated, ctx) == [] and possible_duplicate(undated, ctx) == []
+
+
+@given(lines=st.lists(st.integers(-10**9, 10**9), min_size=1, max_size=8), delta=st.integers(-10**6, 10**6))
+def test_line_sum_property_without_a_subtotal_compares_with_the_total(lines: list[int], delta: int) -> None:
+    items = [item(f"i{n}", "1", str(v), str(v)) for n, v in enumerate(lines)]
+    simple = dict(items=items, subtotal=None, tax=None, other_charges=None)
+    assert line_sum_matches_subtotal(make(**simple, total=str(sum(lines))), CTX) == []
+    found = line_sum_matches_subtotal(make(**simple, total=str(sum(lines) + delta)), CTX)
+    assert bool(found) == (delta != 0)
+    if found:
+        assert found[0].evidence["difference"] == str(delta) and "subtotal" not in found[0].evidence

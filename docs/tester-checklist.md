@@ -225,8 +225,8 @@ For each photo, also check:
 - [x] **W6.1** The review appears and the page does not break.
 - [x] **W6.1a** nota_2, 3, 4 and 5 have an empty Date and no date warning. Do: type `2026-11-01T10:00:00+07:00` in Date and save. Expect: accepted, and no date warning (the date is plausible).
 - [x] **W6.1b** nota_7 has no "subtotal plus tax" error and Tax is empty.
-- [ ] **W6.2** Do: correct every wrong value, press "Save changes". Expect: the findings update.
-  - **Result 2026-12-01 (Kiro): FAIL.** GAP: notas have no subtotal, so no rule compares the line totals with the total. Changing total to 1 gave no finding. nota_3 reads 95000+48000+12000=155000 against a total of 130000, with no finding
+- [x] **W6.2** Do: correct every wrong value, press "Save changes". Expect: the findings update.
+  - **Result 2026-12-01 (Kiro): failed, then fixed.** Without a subtotal, tax and other charges, the line totals are now checked against the total. nota_3 now shows \"The line totals add up to 155000 IDR, but the total is 130000 IDR.\"; nota_1 and nota_2 still show no problems.
 - [ ] **W6.3** Write down which fields the model got wrong (store, date, names, numbers). This is your accuracy record for the demo.
 - [x] **W6.4** Reject each one so test data does not pile up. Approve one, and check that it appears in the ledger.
 - [x] **W6.5** Read the same photo twice. Expect: the same totals (small differences in item names are fine).
@@ -292,8 +292,8 @@ For each photo, also check:
 - [x] **R8.8** Open "Evidence" on a finding. Expect: the claim id, the statement, the counterexample and the error name.
 - [x] **R8.9** Expect: the values show Source, Description, and per claim Id, Statement, Kind and Params.
 - [x] **R8.10** Do: change a claim's Kind to `sorted` and save. Expect: an "unsupported kind" error, and no sandbox test for that claim.
-- [ ] **R8.11** Do: clear the Function param and save. Expect: a "missing params" error.
-  - **Result 2026-12-01 (Kiro): FAIL.** BUG: the page sends null for a cleared box, and the server answers 422 'claims.0.params.function: Input should be a valid string'. Sending an empty string gives the expected 'missing: function' error
+- [x] **R8.11** Do: clear the Function param and save. Expect: a "missing params" error.
+  - **Result 2026-12-01 (Kiro): failed, then fixed.** A cleared param is now read as blank, so the page shows \"Claim c1 (non_negative) is missing: function.\"
 - [x] **R8.12** Do: change the Source to another function and save. Expect: red "The checks could not be completed." [Terminal 1] says "Only the bundled sample functions can run."
 - [x] **R8.13** [Terminal 1] Restart with `ALLOW_FREEFORM_CODE=true` added in front. Repeat R8.12. Expect: the edited code runs and the findings match it.
 - [x] **R8.14** Free-form on. Do: enter a function with an endless loop (`while True: pass`). Expect: after about 20 seconds an error, and the page still works.
@@ -414,4 +414,4 @@ Needs section 9 working.
 
 | Date | Tester | Version or commit | Sections run | Failed steps (ids) | Notes |
 |---|---|---|---|---|---|
-| 2026-12-01 | Kiro (API and terminal) | 99a4faf | 2, 3, 4, 4A, 4B, 5, 6, 6A, 6B, 7, 8, 10, T9.1, P12.2, P12.3 | W6.2, R8.11 | 129 passed. Not run (need a browser, phone or Telegram account): W2.4, W3.15, W3.16, W4.3, W4.5, W4.8, W4.12, L4A.10, L4A.11, L4A.12, L4A.13, L4A.14, L4A.15, E4B.11, W5.4, W5.5, W5.6, W5.9, W5.10, W5.11, W5.7, W6.3, W6A.10, M7.6, R8.3, R8.18, all of 9 and 9A except T9.1, 11, P12.1 photo check done by eye (see report). Full report: docs/test-run-2026-12-01.md |
+| 2026-12-01 | Kiro (API and terminal) | 99a4faf | 2, 3, 4, 4A, 4B, 5, 6, 6A, 6B, 7, 8, 10, T9.1, P12.2, P12.3 | W6.2, R8.11 (both fixed the same day) | 129 passed, then 131 after the fixes. Not run (need a browser, phone or Telegram account): W2.4, W3.15, W3.16, W4.3, W4.5, W4.8, W4.12, L4A.10, L4A.11, L4A.12, L4A.13, L4A.14, L4A.15, E4B.11, W5.4, W5.5, W5.6, W5.9, W5.10, W5.11, W5.7, W6.3, W6A.10, M7.6, R8.3, R8.18, all of 9 and 9A except T9.1, 11, P12.1 photo check done by eye (see report). Full report: docs/test-run-2026-12-01.md |

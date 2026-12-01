@@ -91,3 +91,20 @@ def test_missing_params_matches_the_required_keys(kind, params) -> None:
     findings = missing_params(make(claim(kind=kind, params=params)), CTX)
     expected = [k for k in REQUIRED_PARAMS[kind] if not params.get(k, "").strip()]
     assert (findings[0].evidence["missing"] if findings else []) == expected
+
+
+def test_a_cleared_param_is_blank_and_reported_as_missing() -> None:
+    # the web page sends null for a text box the reviewer emptied
+    claims = CodeClaims.model_validate({"source": "def f(x): return x", "description": "d", "claims": [
+        {"id": "c1", "statement": "s", "kind": "non_negative", "params": {"function": None, "arg_type": "int"}}]})
+    assert claims.claims[0].params == {"function": "", "arg_type": "int"}
+    (finding,) = missing_params(claims, CTX)
+    assert finding.message == "Claim c1 (non_negative) is missing: function."
+
+
+@given(keys=st.lists(st.sampled_from(["function", "arg_type", "min", "max", "inverse"]), unique=True, min_size=1))
+def test_property_null_params_become_blank_and_others_are_kept(keys: list[str]) -> None:
+    params = {key: (None if n % 2 == 0 else f"v{n}") for n, key in enumerate(keys)}
+    claims = CodeClaims.model_validate({"source": "s", "description": "d", "claims": [
+        {"id": "c1", "statement": "s", "kind": "idempotent", "params": params}]})
+    assert claims.claims[0].params == {k: ("" if v is None else v) for k, v in params.items()}
