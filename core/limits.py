@@ -32,6 +32,7 @@ from core.storage.sqlalchemy_store import SqlAlchemyStore, request_log
 DEFAULT_PER_VISITOR = 20
 DEFAULT_PER_DAY = 200
 _ADVISORY_LOCK_KEY = 7_283_001  # arbitrary constant, PostgreSQL only
+KEEP_LOG = timedelta(days=1)  # request_log rows older than the day before the window are removed
 
 
 def _read_limit(env: Mapping[str, str], name: str, default: int) -> int:
@@ -108,6 +109,7 @@ class RateLimiter:
                     f"per day. Try again after {end:%Y-%m-%d %H:%M} UTC.",
                 )
             conn.execute(sa.insert(request_log).values(visitor_id=visitor_id, at=now))
+            conn.execute(sa.delete(request_log).where(request_log.c.at < start - KEEP_LOG))  # old days count for nothing
 
     def _now(self) -> datetime:
         now = self._clock()

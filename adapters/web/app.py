@@ -207,15 +207,15 @@ def _error(status: int, stage: str, message: str, request: Request | None = None
     )
 
 
-def _stage_error_response(error: StageError) -> JSONResponse:
+def _stage_error_response(error: StageError, request: Request | None = None) -> JSONResponse:
     if error.message == NOT_FOUND:
-        return _error(404, error.stage, error.message)
+        return _error(404, error.stage, error.message, request)
     if error.stage == "limit":
-        return _error(429, error.stage, error.message)
+        return _error(429, error.stage, error.message, request)
     if error.stage == "verify":  # a rule failed: the detail is internal, so keep it in the log
         logger.warning("A rule failed: %s", error.message)
-        return _error(422, error.stage, CHECKS_FAILED)
-    return _error(422, error.stage, error.message)
+        return _error(422, error.stage, CHECKS_FAILED, request)
+    return _error(422, error.stage, error.message, request)
 
 
 def _validation_message(error: RequestValidationError) -> str:
@@ -230,7 +230,7 @@ def _install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(StageError)
     async def stage_error(request: Request, exc: StageError) -> JSONResponse:
-        return _stage_error_response(exc)
+        return _stage_error_response(exc, request)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -296,7 +296,7 @@ def create_app(
         except ValueError as exc:
             raise WebError(422, "start", str(exc)[:200]) from exc
 
-    @app.get("/")
+    @app.api_route("/", methods=["GET", "HEAD"])  # HEAD: link previews and uptime monitors
     def page() -> Response:
         return page_response(assets, "/")
 
@@ -326,7 +326,7 @@ def create_app(
     if "receipt_checker" in packs:  # before the /{pack}/... routes, so nothing shadows /api/erp
         install_erp(app, store=work.store, clock=work.clock, visitor=visitor, assets=assets)
 
-    @app.get("/health")
+    @app.api_route("/health", methods=["GET", "HEAD"])
     def health() -> dict[str, Any]:
         return {"status": "ok", "live_extraction": ctx is not None, "packs": list(packs)}
 

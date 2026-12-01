@@ -65,9 +65,17 @@ def test_each_sample_finds_its_planted_bug_in_the_real_sandbox(name, counterexam
 
 
 def test_a_sandbox_problem_is_reported_as_a_failed_check_not_a_crash() -> None:
-    with patch("apps.repo_necromancer.sandbox.docker_available", return_value=False):
+    with patch("apps.repo_necromancer.sandbox.docker_available", return_value=False), \
+         patch("apps.repo_necromancer.sandbox.recorded_results", return_value=None):
         response = web().post("/repo_necromancer/sample/planted_timezone")
     assert response.status_code == 422 and response.json()["stage"] == "verify"
+
+
+def test_without_docker_a_sample_shows_its_recorded_run_and_says_so() -> None:
+    with patch("apps.repo_necromancer.sandbox.docker_available", return_value=False):
+        response = web().post("/repo_necromancer/sample/planted_timezone")
+    (finding,) = response.json()["findings"]
+    assert response.status_code == 200 and finding["evidence"]["recorded_run"] is True and "x=0" in finding["message"]
 
 
 def test_the_receipt_samples_still_work_next_to_the_second_pack() -> None:

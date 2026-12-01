@@ -12,7 +12,7 @@ import adapters.web.inputs as inputs_module
 import adapters.web.replay as replay_module
 import core.pipeline
 
-ROUTE_METHODS = {"get", "post"}
+ROUTE_METHODS = {"get", "post", "api_route"}
 EXPECTED_ROUTES = {"health", "edit_route", "approve_route", "reject_route", "samples_route", "sample_route", "start_route"}
 # Everything a route body may call: the four pipeline functions, the sample replay, and adapter helpers
 # that only read the request or shape the answer.

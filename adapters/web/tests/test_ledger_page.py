@@ -36,7 +36,7 @@ def test_the_ledger_section_comes_after_the_done_section_and_starts_hidden() -> 
 
 
 def test_the_section_says_rows_appear_only_after_approve_and_links_to_the_dashboard() -> None:
-    assert "only after you press Approve" in " ".join(PAGE.by_id("ledger-section")["text"].split())
+    assert "Nothing is saved until you press Approve." in " ".join(PAGE.by_id("ledger-section")["text"].split())
     actions = PAGE.elements.index(PAGE.by_id("ledger-export"))
     assert PAGE.elements[actions + 1]["attrs"]["href"] == "/erp"
 
@@ -71,7 +71,7 @@ def test_the_demo_banner_and_the_source_button_start_hidden() -> None:
 
 
 def test_the_page_loads_the_ledger_style_sheet_and_one_deferred_ledger_script() -> None:
-    assert [e["attrs"]["href"] for e in PAGE.find("link")] == ["/static/style.css", "/static/ledger.css"]
+    assert [e["attrs"]["href"] for e in PAGE.find("link") if e["attrs"].get("rel") == "stylesheet"] == ["/static/style.css", "/static/ledger.css"]
     assert [e["attrs"]["src"] for e in PAGE.find("script")] == ["/static/app.js", "/static/ledger.js"]
     assert all("defer" in e["attrs"] for e in PAGE.find("script"))
 

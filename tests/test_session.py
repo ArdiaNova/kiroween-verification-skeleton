@@ -149,3 +149,14 @@ def test_expire_removes_only_expired_reviews(
 def test_default_clock_is_utc_aware_and_ttl_is_set() -> None:
     assert utc_now().tzinfo is not None
     assert DEFAULT_TTL > timedelta(0)
+
+
+def test_an_owner_keeps_at_most_the_newest_pending_reviews(sessions: ReviewSessions, store: SqlAlchemyStore, clock: FakeClock) -> None:
+    from core.session import MAX_PENDING_PER_OWNER
+    made = []
+    for _ in range(MAX_PENDING_PER_OWNER + 5):
+        made.append(create(sessions).id)
+        clock.advance(timedelta(seconds=1))
+    other = create(sessions, owner="bob").id
+    assert count(store) == MAX_PENDING_PER_OWNER + 1
+    assert sessions.get(made[0]) is None and sessions.get(made[-1]) is not None and sessions.get(other) is not None

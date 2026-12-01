@@ -650,3 +650,9 @@ def test_replacing_the_item_list_adds_and_removes_items_and_reruns_the_checks() 
     assert len(removed["claims"]["items"]) == len(items) - 1 and rule_ids(removed) == ["line_sum_matches_subtotal"]
     record = web.post(f"/review/{review['review_id']}/approve").json()
     assert [entry["field_path"] for entry in record["audit"]] == ["$", "items", "items"]
+
+
+def test_head_requests_work_for_the_page_health_and_dashboard() -> None:
+    web = browser(make_app(None))
+    for path in ("/", "/health", "/erp"):
+        assert web.head(path).status_code == 200, path

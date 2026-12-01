@@ -201,3 +201,14 @@ def test_any_positive_integer_string_is_accepted(n: int) -> None:
 def test_limits_module_never_reads_real_time_itself() -> None:
     source = Path(core.limits.__file__).read_text(encoding="utf-8")
     assert not re.search(r"datetime\.(now|utcnow)\(|time\.time\(", source)
+
+
+def test_old_request_log_rows_are_removed_and_never_count() -> None:
+    store, clock, limiter = make(per_visitor=5)
+    limiter.check_and_record("v")
+    clock.now = T0 + timedelta(days=1)
+    limiter.check_and_record("v")
+    assert rows(store) == 2  # yesterday is kept
+    clock.now = T0 + timedelta(days=3)
+    limiter.check_and_record("v")
+    assert rows(store) == 1  # older days are gone

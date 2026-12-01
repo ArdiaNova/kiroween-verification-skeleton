@@ -91,8 +91,9 @@ def test_there_is_a_link_back_to_the_receipt_checker_and_a_viewport_meta_tag() -
 
 
 def test_the_page_loads_the_shared_style_sheet_before_its_own_and_one_deferred_script() -> None:
-    hrefs = [e["attrs"]["href"] for e in PAGE.find("link")]
+    hrefs = [e["attrs"]["href"] for e in PAGE.find("link") if e["attrs"].get("rel") == "stylesheet"]
     assert hrefs == ["/static/style.css", "/static/erp.css"]
+    assert [e["attrs"]["href"] for e in PAGE.find("link") if e["attrs"].get("rel") == "icon"] == ["/static/mascot/idle.svg"]
     scripts = PAGE.find("script")
     assert [s["attrs"]["src"] for s in scripts] == ["/static/erp.js"] and "defer" in scripts[0]["attrs"]
 

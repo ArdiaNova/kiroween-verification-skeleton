@@ -15,6 +15,7 @@ from core.models import Extraction, Finding, Review
 from core.storage.sqlalchemy_store import SqlAlchemyStore, reviews
 
 DEFAULT_TTL = timedelta(minutes=30)
+MAX_PENDING_PER_OWNER = 20  # older pending reviews of the same owner are dropped
 
 
 class ReviewSessions:
@@ -57,6 +58,13 @@ class ReviewSessions:
                     expires_at=self._clock() + self._ttl,
                 )
             )
+            keep = (
+                sa.select(reviews.c.id)
+                .where(reviews.c.owner == owner)
+                .order_by(reviews.c.expires_at.desc(), reviews.c.id.desc())
+                .limit(MAX_PENDING_PER_OWNER)
+            )
+            conn.execute(sa.delete(reviews).where(reviews.c.owner == owner, reviews.c.id.not_in(keep)))
         return review
 
     def get(self, review_id: str) -> Review | None:

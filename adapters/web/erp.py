@@ -125,7 +125,7 @@ def install_erp(
 ) -> None:
     """Add the dashboard page, its two static files and the /api/erp routes."""
 
-    @app.get("/erp")
+    @app.api_route("/erp", methods=["GET", "HEAD"])
     def erp_page() -> Response:
         return page_response(assets, "/erp")
 
