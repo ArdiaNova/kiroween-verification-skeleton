@@ -331,7 +331,7 @@ def test_without_a_context_start_gives_503_and_the_samples_still_work() -> None:
     assert_error(web.post("/receipt_checker/start", json={"text": "x"}), 503, stage="start", contains=NOT_CONFIGURED)
     assert NOT_CONFIGURED == "Live extraction is not configured on this server."
     assert web.get("/health").json() == {"status": "ok", "live_extraction": False, "packs": ["receipt_checker"]}
-    assert len(web.get("/receipt_checker/samples").json()["samples"]) == 15
+    assert len(web.get("/receipt_checker/samples").json()["samples"]) == 16
     sample = web.post("/receipt_checker/sample/clean_idr")
     assert sample.status_code == 200 and sample.json()["findings"] == []
 
@@ -386,6 +386,8 @@ def test_the_listing_has_every_sample_with_its_printed_text_and_a_rejection_flag
     for item in listing:
         assert item["text"] == (SAMPLES_DIR / f"{item['name']}.txt").read_text(encoding="utf-8")
         assert item["expected_rejection"] == (item["name"] == "unsupported_currency_eur")
+    usd_names = [item["name"] for item in listing if "usd" in item["name"].split("_")]
+    assert "planted_subtotal_plus_tax_equals_total_usd" in usd_names  # listed under USD, not IDR
     assert not any(".history" in item["name"] for item in listing) and set(listing[0]) == {"name", "text", "expected_rejection"}
 
 

@@ -131,7 +131,7 @@ def test_a_server_without_a_model_offers_the_samples_and_turns_reading_off(repor
     listing = captured["listing"]["samples"]
     assert data["requests"] == HEALTH_GETS
     usd = [s["name"] for s in listing if "idr" not in s["name"].split("_")]  # USD is the default choice
-    assert len(listing) == 15 and data["optionCount"] == len(usd) + 1 == 8 and data["optionValues"] == ["", *usd]
+    assert len(listing) == 16 and data["optionCount"] == len(usd) + 1 == 9 and data["optionValues"] == ["", *usd]
     assert data["optionLabels"][0] == "Choose a sample"  # nothing is chosen at first
     assert data["selected"] == "" and data["preview"] == ""
     assert data["disabled"] == NO_BUTTON_DISABLED

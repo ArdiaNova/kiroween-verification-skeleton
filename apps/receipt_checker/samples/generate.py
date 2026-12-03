@@ -104,6 +104,11 @@ SUBTOTAL_TAX_IDR = Receipt(  # 75000 + 8250 is 83250, the printed total is 85250
     (("Minyak goreng", "2", "18000", "36000"), ("Gula", "1", "16500", "16500"), ("Teh celup", "3", "7500", "22500")),
     "75000", "8250", "85250",
 )
+SUBTOTAL_TAX_USD = Receipt(  # 30.75 + 2.46 (8%) is 33.21, the printed total is 35.21
+    "Marlow Diner", "USD", "2026-05-27T12:35:00+00:00",
+    (("Cheeseburger", "2", "9.75", "19.50"), ("Fries", "1", "4.25", "4.25"), ("Lemonade", "2", "3.50", "7.00")),
+    "30.75", "2.46", "35.21",
+)
 QTY_PRICE_USD = Receipt(  # 2 x 6.50 is 13.00, the printed line total is 14.00
     "Orlith Deli", "USD", "2026-05-26T13:00:00+00:00",
     (("Sandwich", "2", "6.50", "14.00"), ("Soup", "1", "4.75", "4.75"), ("Iced tea", "2", "2.25", "4.50")),
@@ -161,6 +166,7 @@ SAMPLES: tuple[Sample, ...] = (
     Sample("included_tax_idr", INCLUDED_TAX_IDR),
     Sample("planted_line_sum_matches_subtotal_usd", LINE_SUM_USD, ("line_sum_matches_subtotal",)),
     Sample("planted_subtotal_plus_tax_equals_total_idr", SUBTOTAL_TAX_IDR, ("subtotal_plus_tax_equals_total",)),
+    Sample("planted_subtotal_plus_tax_equals_total_usd", SUBTOTAL_TAX_USD, ("subtotal_plus_tax_equals_total",)),
     Sample("planted_qty_times_price_equals_line_usd", QTY_PRICE_USD, ("qty_times_price_equals_line",)),
     Sample("planted_possible_duplicate_idr", DUPLICATE_IDR, ("possible_duplicate",), (DUPLICATE_EARLIER,)),
     Sample("planted_unusual_price_usd", UNUSUAL_USD, ("unusual_price",), UNUSUAL_EARLIER),

@@ -1,0 +1,28 @@
+{
+  "store": "Marlow Diner",
+  "currency": "USD",
+  "date": "2026-05-27T12:35:00+00:00",
+  "items": [
+    {
+      "name": "Cheeseburger",
+      "quantity": "2",
+      "unit_price": "9.75",
+      "line_total": "19.50"
+    },
+    {
+      "name": "Fries",
+      "quantity": "1",
+      "unit_price": "4.25",
+      "line_total": "4.25"
+    },
+    {
+      "name": "Lemonade",
+      "quantity": "2",
+      "unit_price": "3.50",
+      "line_total": "7.00"
+    }
+  ],
+  "subtotal": "30.75",
+  "tax": "2.46",
+  "total": "35.21"
+}

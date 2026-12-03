@@ -246,6 +246,7 @@ For each photo, also check:
 - [x] **W6A.2** `clean_usd_discount.png`: Other charges -4.75, total 48.87. No findings.
 - [x] **W6A.3** `planted_line_sum_matches_subtotal_usd.png`: an error about the line sum and the subtotal.
 - [x] **W6A.4** `planted_qty_times_price_equals_line_usd.png`: an error about quantity times price.
+- [ ] **W6A.4b** `planted_subtotal_plus_tax_equals_total_usd.png`: an error that 30.75 plus 2.46 does not equal 35.21. "Use 33.21" clears it.
 - [x] **W6A.5** `planted_implausible_date_future_usd.png`: a warning that the date is in the future.
 - [x] **W6A.6** `planted_unusual_price_usd.png`, before you approve any history: no findings. Reject it.
 - [x] **W6A.7** Read the four `planted_unusual_price_usd_history_N.png` pictures, 1 to 4, and approve each. Then read `planted_unusual_price_usd.png` again. Expect: a warning that Cold brew at 12.00 is far from its usual price.

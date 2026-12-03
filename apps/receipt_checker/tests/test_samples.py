@@ -317,6 +317,8 @@ EVIDENCE = {
         "currency": "USD", "line_total_sum": "19.99", "subtotal": "21.99", "difference": "2.00"},
     "planted_subtotal_plus_tax_equals_total_idr": {
         "currency": "IDR", "expected_total": "83250", "total": "85250", "difference": "2000"},
+    "planted_subtotal_plus_tax_equals_total_usd": {
+        "currency": "USD", "expected_total": "33.21", "total": "35.21", "difference": "2.00"},
     "planted_qty_times_price_equals_line_usd": {
         "currency": "USD", "item": "Sandwich", "expected_line_total": "13.00", "line_total": "14.00"},
     "planted_possible_duplicate_idr": {
@@ -335,6 +337,15 @@ def test_the_planted_error_is_the_one_the_sample_describes(sample) -> None:
     for key, expected in EVIDENCE[sample.name].items():
         assert finding.evidence[key] == expected, key
     assert set(EVIDENCE) == set(names(PLANTED))
+
+
+def test_applying_the_fix_of_the_usd_total_sample_leaves_no_finding() -> None:
+    sample = next(s for s in ALL if s.name == "planted_subtotal_plus_tax_equals_total_usd")
+    (finding,) = run_rules(sample)
+    assert finding.fix == {"total": "33.21"}
+    fixed = {**claims_of(sample), **finding.fix}
+    context = RuleContext(now=NOW, history=[])
+    assert [f for rule in RULES for f in rule(ReceiptClaims.model_validate(fixed), context)] == []
 
 
 # ---- end to end through core.pipeline.start ------------------------------------------
@@ -513,7 +524,7 @@ def test_the_service_charge_and_discount_samples_carry_the_net_in_other_charges(
 
 def test_the_earlier_samples_have_no_other_charges_key_so_their_files_did_not_change() -> None:
     older = [s for s in ALL if s.name not in OTHER_CHARGES]
-    assert len(older) == 12
+    assert len(older) == 13
     assert all("other_charges" not in claims_of(s) for s in older)
     assert all(ReceiptClaims.model_validate(claims_of(s)).other_charges is None for s in older if not s.rejected)
 

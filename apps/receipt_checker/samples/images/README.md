@@ -13,6 +13,7 @@ Upload with the currency choice on "USD" (the default). Read each one with "Read
 | `clean_usd.png` | None. Total 33.89 |
 | `clean_usd_discount.png` | None. Other charges -4.75 (the member discount), total 48.87 |
 | `planted_line_sum_matches_subtotal_usd.png` | Error: line totals add up to 19.99 but the subtotal says 21.99 |
+| `planted_subtotal_plus_tax_equals_total_usd.png` | Error: 30.75 + 2.46 is 33.21, the printed total is 35.21 |
 | `planted_qty_times_price_equals_line_usd.png` | Error: 2 x 6.50 is 13.00, the printed line total is 14.00 |
 | `planted_implausible_date_future_usd.png` | Warning: the date (15 Jan 2099) is in the future |
 | `planted_unusual_price_usd.png` | Warning: Cold brew costs 12.00, usually 4.50. **Only after the four history pictures below were approved** |
