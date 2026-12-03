@@ -1,4 +1,4 @@
-"""The web page: eleven fixed files (two pages, three scripts, three style sheets, three mascot images) and their headers.
+"""The web page: twelve fixed files (two pages, three scripts, three style sheets, three mascot images, one preview image) and their headers.
 
 The files are read once at startup. A URL is only ever looked up in the fixed table
 below, so no request can turn into a file path. The page has no inline script, no inline
@@ -51,6 +51,7 @@ FILES = {
     "/static/mascot/idle.svg": ("mascot/idle.svg", "image/svg+xml"),
     "/static/mascot/success.svg": ("mascot/success.svg", "image/svg+xml"),
     "/static/mascot/alert.svg": ("mascot/alert.svg", "image/svg+xml"),
+    "/static/og.png": ("og.png", "image/png"),  # the link preview image (scripts/make_og_image.py)
 }
 
 

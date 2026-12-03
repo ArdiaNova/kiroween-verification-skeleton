@@ -211,7 +211,7 @@ def test_there_is_no_inline_script_no_inline_style_no_event_attributes_and_nothi
         for name in ("src", "href", "action"):
             if name in element["attrs"]:
                 assert element["attrs"][name].startswith("/") and not element["attrs"][name].startswith("//"), element
-    assert not re.search(r"https?://", HTML)
+    assert not re.search(r"https?://", re.sub(r'<meta property="og:image" content="https://kiroween-verification-skeleton-tau\.vercel\.app/static/og\.png">', "", HTML))  # the preview image tag is never loaded by the page
     assert PAGE.find("noscript")  # a visitor without JavaScript is told why nothing works
 
 

@@ -93,7 +93,7 @@ def test_the_page_still_has_no_inline_script_style_event_attribute_or_external_a
     for element in PAGE.elements:
         assert "style" not in element["attrs"], element
         assert not [n for n in element["attrs"] if n.startswith("on")], element
-    assert not re.search(r"<style|https?://", HTML)
+    assert not re.search(r"<style|https?://", re.sub(r'<meta property="og:image" content="https://kiroween-verification-skeleton-tau\.vercel\.app/static/og\.png">', "", HTML))  # the preview image tag is never loaded by the page
 
 
 # ---- ledger.js ---------------------------------------------------------------------------------------
