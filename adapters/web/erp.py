@@ -17,8 +17,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
-from adapters.web.inputs import WebError, ensure_visitor_cookie
-from adapters.web.pages import SECURITY_HEADERS, Asset, page_response
+from adapters.web.inputs import WebError
+from adapters.web.pages import SECURITY_HEADERS
 from apps.receipt_checker.erp.audit import audit_view
 from apps.receipt_checker.erp.demo import demo_records
 from apps.receipt_checker.erp.export import (
@@ -121,21 +121,8 @@ def install_erp(
     store: Storage,
     clock: Clock,
     visitor: Callable[[Request], str],
-    assets: dict[str, Asset],
 ) -> None:
-    """Add the dashboard page, its two static files and the /api/erp routes."""
-
-    @app.api_route("/erp", methods=["GET", "HEAD"])
-    def erp_page(request: Request) -> Response:
-        return ensure_visitor_cookie(request, page_response(assets, "/erp"))
-
-    @app.get("/static/erp.js")
-    def erp_script() -> Response:
-        return page_response(assets, "/static/erp.js")
-
-    @app.get("/static/erp.css")
-    def erp_style() -> Response:
-        return page_response(assets, "/static/erp.css")
+    """Add the /api/erp routes. The dashboard page and its files are served from pages.FILES."""
 
     @app.get("/api/erp/records")
     def records_route(request: Request, source: str = "real") -> Response:

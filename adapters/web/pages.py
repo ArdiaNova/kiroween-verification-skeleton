@@ -8,9 +8,11 @@ else. That is also what stops a script smuggled in through model output.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from fastapi import FastAPI, Request
 from starlette.responses import Response
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -33,6 +35,8 @@ SECURITY_HEADERS = {
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     "Cache-Control": "no-cache",
 }
+
+ERP_PATHS = frozenset({"/erp", "/static/erp.js", "/static/erp.css"})  # only with receipt_checker
 
 # URL path -> (file in STATIC_DIR, media type)
 FILES = {
@@ -64,3 +68,22 @@ def load_assets(directory: Path = STATIC_DIR) -> dict[str, Asset]:
 def page_response(assets: dict[str, Asset], path: str) -> Response:
     asset = assets[path]
     return Response(content=asset.body, media_type=asset.media_type, headers=SECURITY_HEADERS)
+
+
+PageHook = Callable[[Request, Response], Response]
+
+
+def install_pages(app: FastAPI, assets: dict[str, Asset], paths: Iterable[str], on_html: PageHook) -> None:
+    """One GET and HEAD route per fixed file. on_html runs for the HTML pages (it sets the cookie)."""
+    for path in paths:
+        app.add_api_route(path, _serve(assets, path, on_html), methods=["GET", "HEAD"], include_in_schema=False)
+
+
+def _serve(assets: dict[str, Asset], path: str, on_html: PageHook) -> Callable[[Request], Response]:
+    html = assets[path].media_type == "text/html"
+
+    def serve(request: Request) -> Response:
+        response = page_response(assets, path)
+        return on_html(request, response) if html else response
+
+    return serve

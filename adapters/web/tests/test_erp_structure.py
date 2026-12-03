@@ -76,7 +76,7 @@ def imported_modules(tree: ast.Module) -> set[str]:
 def test_the_expected_routes_are_found() -> None:
     names = {function.name for function in route_functions()}
     expected = {
-        "erp_page", "erp_script", "erp_style", "records_route", "products_route",
+        "records_route", "products_route",
         "ledger_route", "movement_route", "audit_route", "export_route", "demo_route",
     }
     assert expected <= names

@@ -56,7 +56,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from adapters.web.erp import PRIVATE_HEADERS, install_erp
-from adapters.web.pages import load_assets, page_response
+from adapters.web.pages import ERP_PATHS, FILES, install_pages, load_assets
 from adapters.web.inputs import MAX_TEXT_CHARS, WebError, decode_image, ensure_visitor_cookie, owner_id, visitor_id_from
 from adapters.web.replay import NoLimiter, ReplayClient, SampleData, load_samples, replay_sample
 from core.clock import Clock, utc_now
@@ -302,35 +302,10 @@ def create_app(
         except ValueError as exc:
             raise WebError(422, "start", str(exc)[:200]) from exc
 
-    @app.api_route("/", methods=["GET", "HEAD"])  # HEAD: link previews and uptime monitors
-    def page(request: Request) -> Response:
-        return ensure_visitor_cookie(request, page_response(assets, "/"))
-
-    @app.get("/static/app.js")
-    def page_script() -> Response:
-        return page_response(assets, "/static/app.js")
-
-    @app.get("/static/style.css")
-    def page_style() -> Response:
-        return page_response(assets, "/static/style.css")
-
-    @app.get("/static/ledger.js")
-    def ledger_script() -> Response:
-        return page_response(assets, "/static/ledger.js")
-
-    @app.get("/static/ledger.css")
-    def ledger_style() -> Response:
-        return page_response(assets, "/static/ledger.css")
-
-    @app.get("/static/mascot/{state}.svg")
-    def page_mascot(state: str) -> Response:
-        path = f"/static/mascot/{state}.svg"
-        if path not in assets:  # only the three fixed files exist
-            raise WebError(404, "http", "Not Found")
-        return page_response(assets, path)
-
-    if "receipt_checker" in packs:  # before the /{pack}/... routes, so nothing shadows /api/erp
-        install_erp(app, store=work.store, clock=work.clock, visitor=visitor, assets=assets)
+    with_erp = "receipt_checker" in packs
+    install_pages(app, assets, [p for p in FILES if with_erp or p not in ERP_PATHS], ensure_visitor_cookie)
+    if with_erp:  # before the /{pack}/... routes, so nothing shadows /api/erp
+        install_erp(app, store=work.store, clock=work.clock, visitor=visitor)
 
     @app.api_route("/health", methods=["GET", "HEAD"])
     def health() -> dict[str, Any]:

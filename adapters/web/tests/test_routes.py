@@ -656,3 +656,13 @@ def test_head_requests_work_for_the_page_health_and_dashboard() -> None:
     web = browser(make_app(None))
     for path in ("/", "/health", "/erp"):
         assert web.head(path).status_code == 200, path
+
+
+def test_every_fixed_file_is_served_and_the_dashboard_files_only_with_receipt_checker() -> None:
+    from adapters.web.pages import ERP_PATHS, FILES
+    with_erp = browser(make_app(None))
+    for path in FILES:
+        assert with_erp.get(path).status_code == 200, path
+    without = TestClient(create_app(None, enabled_packs=["repo_necromancer"]), raise_server_exceptions=False)
+    assert all(without.get(path).status_code == 404 for path in ERP_PATHS)
+    assert without.get("/static/app.js").status_code == 200
