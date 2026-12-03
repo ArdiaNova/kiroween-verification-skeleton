@@ -42,8 +42,11 @@ def _sample_row(store: str = "Shop", total: Decimal | None = None) -> ReceiptRow
     """One real row from a generated-free, fixed Record."""
     from core.models import Record
 
+    # Parse with a valid store: the schema caps names at MAX_TEXT (200) characters, and
+    # parse_records skips longer ones. The generated store is applied below, so the
+    # exporter is still exercised with arbitrary strings.
     claims = {
-        "store": store, "currency": "IDR", "date": None,
+        "store": "Shop", "currency": "IDR", "date": None,
         "items": [{"name": "Tea", "quantity": "2", "unit_price": "5000", "line_total": "10000"}],
         "subtotal": "10000", "tax": None, "total": "10000",
     }

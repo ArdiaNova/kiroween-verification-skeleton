@@ -24,12 +24,12 @@ Remove unlicensed images, add the USD planted sample with a fix test, commit and
     - Run `.venv/bin/pytest apps/receipt_checker adapters/web -q` and `.venv/bin/python -m apps.receipt_checker.samples.generate --check`.
     - _Requirements: 2.2, 2.3, 2.4, 3.3_
 
-- [-] 3. Commit and push
+- [x] 3. Commit and push
   - Stage the specific files only (generator, sample files, PNG, README, tests, deletions). Do not stage `apps/receipt_checker/samples/own/`.
   - Commit with a clear message and push to `origin main`.
   - _Requirements: 4.1, 4.2, 4.3_
 
-- [~] 4. Record the USD-led demo video (manual/ops task, no code tests)
+- [x] 4. Record the USD-led demo video (manual/ops task, no code tests)
   - Create `/tmp/video`. Copy `~/Videos/kiroween-video-src/record.js` and `build.py` there. Save the edited versions as `record-usd.js` and `build-usd.py` in `~/Videos/kiroween-video-src/`.
   - Start the server: `(set -a; . ./.env; set +a; DATABASE_URL=sqlite:////tmp/video/demo.db ENABLED_PACKS=receipt_checker,repo_necromancer PYTHONUNBUFFERED=1 WEB_PORT=8130 nohup .venv/bin/python -m adapters.web > /tmp/video/server.log 2>&1 &)`. Never use Neon.
   - Scene 2: select USD, choose `planted_subtotal_plus_tax_equals_total_usd`, click fix, approve. Keep scene 3 (`samples/own/nota_3.jpg`), scene 4 (`/erp`) and scene 5 (`planted_rounding`).
@@ -39,9 +39,32 @@ Remove unlicensed images, add the USD planted sample with a fix test, commit and
   - Verify with `ffprobe` (duration, resolution) and extract a few frames to check scene 2. Then stop the server.
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7_
 
-- [~] 5. Final check
+- [x] 5. Final check
   - Confirm `git status` is clean apart from `samples/own/`, the push succeeded, and `kiroween-demo.mp4` is unchanged.
   - _Requirements: 1.1, 4.3, 5.6_
+
+- [x] 6. Fix the failing `test_property_14_csv_round_trip`
+  - Reproduce with `.venv/bin/pytest apps/receipt_checker/tests/test_erp_export.py -q`. The failure occurs when Hypothesis generates a store name made of long runs of zeros, and `parse_records` then returns no rows.
+  - Find the root cause in the ERP export or parse code under `apps/receipt_checker/erp/`. Fix the real bug. Narrow the test strategy only if the input is genuinely invalid, and explain the choice in the final report.
+  - Run `.venv/bin/pytest apps/receipt_checker adapters/web -q`. All tests must pass.
+  - _Requirements: 6.1, 6.2, 6.3, 6.4_
+
+- [x] 7. Fix the demo video captions
+  - In `~/Videos/kiroween-video-src/build-usd.py` and/or `record-usd.js`, shorten captions to at most 2 lines.
+  - Place captions in a band that covers no content, by scrolling the page or reserving a caption bar by padding the frame. Scene 2 must not cover the "What was read" panel or the Store field. The ledger frame must show its top rows.
+  - _Requirements: 7.1, 7.2, 7.3_
+
+- [x] 8. Re-record and verify `~/Videos/kiroween-demo-usd.mp4` (manual/ops task, no code tests)
+  - Start the server on port 8130 with `DATABASE_URL=sqlite:////tmp/video/demo.db` as in task 4. Never use Neon. Overwrite only the USD file, never `~/Videos/kiroween-demo.mp4`.
+  - Extract and view frames for: the intro card; USD scene 2 before the fix, after the fix, and the approve step; the IDR nota_3 photo scene (whether the photo read succeeded or showed an error); the ledger; the `/erp` audit; the RepoNecromancer run result; the end card.
+  - Any visible error, toast, failed read, or covered content is a failure. Fix the cause and re-record.
+  - Check duration (at most 180 s) and 1280x720 with `ffprobe`. Stop the server afterwards.
+  - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5_
+
+- [-] 9. Commit and push the fixes
+  - Stage specific files only: the ERP code fix, any test change, `.kiro/specs/usd-demo-samples/tasks.md` and `tasks.meta.json`. Do not stage `apps/receipt_checker/samples/own/`.
+  - Commit with a clear message and push to `origin main`.
+  - _Requirements: 9.1, 9.2, 9.3_
 
 ## Notes
 
@@ -58,7 +81,11 @@ Remove unlicensed images, add the USD planted sample with a fix test, commit and
     { "id": 2, "tasks": ["2.2"] },
     { "id": 3, "tasks": ["3"] },
     { "id": 4, "tasks": ["4"] },
-    { "id": 5, "tasks": ["5"] }
+    { "id": 5, "tasks": ["5"] },
+    { "id": 6, "tasks": ["6"] },
+    { "id": 7, "tasks": ["7"] },
+    { "id": 8, "tasks": ["8"] },
+    { "id": 9, "tasks": ["9"] }
   ]
 }
 ```

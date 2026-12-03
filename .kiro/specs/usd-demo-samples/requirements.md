@@ -70,3 +70,46 @@ The receipt_checker demo needs a USD planted sample whose single error is cleare
 5. THE Demo_Video SHALL be at most 180 seconds long at 1280x720.
 6. THE Recording_Setup SHALL save the modified scripts as `-usd` variants in `~/Videos/kiroween-video-src/` and SHALL leave the Original_Video unchanged.
 7. WHEN recording ends, THE Recording_Setup SHALL stop the server.
+
+### Requirement 6: Fix the CSV round-trip failure
+
+**User Story:** As a maintainer, I want `test_property_14_csv_round_trip` to pass, so that the ERP export is trustworthy and the suite is green.
+
+#### Acceptance Criteria
+
+1. WHEN Hypothesis generates a store name made of long runs of zeros, THE ERP_Parser SHALL return the same rows that the ERP_Exporter wrote.
+2. IF the root cause is in the code under `apps/receipt_checker/erp/`, THEN THE Maintainer SHALL fix that code and SHALL NOT narrow the test strategy.
+3. IF the test strategy generates input that is not a valid store name, THEN THE Maintainer SHALL narrow the strategy and SHALL document why the input is invalid.
+4. WHEN `.venv/bin/pytest apps/receipt_checker adapters/web -q` runs, THE Test_Suite SHALL report zero failures.
+
+### Requirement 7: Captions that leave the UI visible
+
+**User Story:** As a presenter, I want captions that never cover the interface, so that viewers can see what the demo shows.
+
+#### Acceptance Criteria
+
+1. THE Demo_Video SHALL show each caption in at most 2 lines.
+2. THE Demo_Video SHALL place each caption in a band that does not overlap the "What was read" panel, the Store field, or the ledger rows.
+3. WHEN the ledger frame plays, THE Demo_Video SHALL show the top ledger rows uncovered.
+
+### Requirement 8: Verified re-recording
+
+**User Story:** As a presenter, I want every scene checked in the final video, so that no known problem ships again.
+
+#### Acceptance Criteria
+
+1. WHEN the Demo_Video is rebuilt, THE Recording_Setup SHALL overwrite only `~/Videos/kiroween-demo-usd.mp4`.
+2. THE Recording_Setup SHALL use the server on port 8130 with SQLite at `/tmp/video/demo.db`.
+3. THE Maintainer SHALL extract and view frames of the intro card, USD scene 2 (before the fix, after the fix, and the approve step), the IDR nota_3 photo scene, the ledger, the `/erp` audit, the RepoNecromancer result, and the end card.
+4. IF any extracted frame shows an error, a toast, a failed photo read, or covered content, THEN THE Maintainer SHALL fix the cause and re-record.
+5. WHEN verification ends, THE Recording_Setup SHALL stop the server.
+
+### Requirement 9: Commit the fixes
+
+**User Story:** As a maintainer, I want the fixes committed and pushed, so that origin matches the verified state.
+
+#### Acceptance Criteria
+
+1. WHEN the targeted tests pass, THE Maintainer SHALL commit the code fix, the test fix (if any), `tasks.md` and `tasks.meta.json` by naming each file.
+2. THE Maintainer SHALL exclude `apps/receipt_checker/samples/own/` from the commit.
+3. WHEN the commit is created, THE Maintainer SHALL push it to `origin main`.

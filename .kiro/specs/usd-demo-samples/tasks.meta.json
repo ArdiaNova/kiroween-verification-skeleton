@@ -62,6 +62,11 @@
         "executionId": "a1ad0d0a-cf72-4d27-bf4e-d6b40ef7f59e",
         "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
         "timestamp": 1796267777759
+      },
+      {
+        "executionId": "a1ad0d0a-cf72-4d27-bf4e-d6b40ef7f59e",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796267812452
       }
     ],
     "4. Record the USD-led demo video (manual/ops task, no code tests)": [
@@ -69,6 +74,16 @@
         "executionId": "a1ad0d0a-cf72-4d27-bf4e-d6b40ef7f59e",
         "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
         "timestamp": 1796267246299
+      },
+      {
+        "executionId": "a1ad0d0a-cf72-4d27-bf4e-d6b40ef7f59e",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796267812974
+      },
+      {
+        "executionId": "a1ad0d0a-cf72-4d27-bf4e-d6b40ef7f59e",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796268234274
       }
     ],
     "5. Final check": [
@@ -76,6 +91,16 @@
         "executionId": "a1ad0d0a-cf72-4d27-bf4e-d6b40ef7f59e",
         "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
         "timestamp": 1796267246386
+      },
+      {
+        "executionId": "a1ad0d0a-cf72-4d27-bf4e-d6b40ef7f59e",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796268234485
+      },
+      {
+        "executionId": "a1ad0d0a-cf72-4d27-bf4e-d6b40ef7f59e",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796268264060
       }
     ],
     "2. Add the USD planted sample and its tests": [
@@ -83,6 +108,69 @@
         "executionId": "a1ad0d0a-cf72-4d27-bf4e-d6b40ef7f59e",
         "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
         "timestamp": 1796267777618
+      }
+    ],
+    "6. Fix the failing `test_property_14_csv_round_trip`": [
+      {
+        "executionId": "58c3718d-8fc0-4ceb-b1d1-bd831140e9d2",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796293258101
+      },
+      {
+        "executionId": "58c3718d-8fc0-4ceb-b1d1-bd831140e9d2",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796293263520
+      },
+      {
+        "executionId": "58c3718d-8fc0-4ceb-b1d1-bd831140e9d2",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796293552285
+      }
+    ],
+    "7. Fix the demo video captions": [
+      {
+        "executionId": "58c3718d-8fc0-4ceb-b1d1-bd831140e9d2",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796293258381
+      },
+      {
+        "executionId": "58c3718d-8fc0-4ceb-b1d1-bd831140e9d2",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796293552646
+      },
+      {
+        "executionId": "58c3718d-8fc0-4ceb-b1d1-bd831140e9d2",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796293686628
+      }
+    ],
+    "8. Re-record and verify `~/Videos/kiroween-demo-usd.mp4` (manual/ops task, no code tests)": [
+      {
+        "executionId": "58c3718d-8fc0-4ceb-b1d1-bd831140e9d2",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796293258614
+      },
+      {
+        "executionId": "58c3718d-8fc0-4ceb-b1d1-bd831140e9d2",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796293687159
+      },
+      {
+        "executionId": "58c3718d-8fc0-4ceb-b1d1-bd831140e9d2",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796294983131
+      }
+    ],
+    "9. Commit and push the fixes": [
+      {
+        "executionId": "58c3718d-8fc0-4ceb-b1d1-bd831140e9d2",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796293258723
+      },
+      {
+        "executionId": "58c3718d-8fc0-4ceb-b1d1-bd831140e9d2",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796294983390
       }
     ]
   }
