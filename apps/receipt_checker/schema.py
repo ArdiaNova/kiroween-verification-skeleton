@@ -19,6 +19,7 @@ from typing import Annotated, Any, Literal
 from pydantic import AwareDatetime, BeforeValidator, Field, WithJsonSchema
 from pydantic_core import PydanticCustomError
 
+from core.bounds import at_most
 from core.models import Claim
 
 
@@ -36,6 +37,8 @@ MAX_TEXT = 200  # characters in a store or item name
 MAX_ITEMS = 200  # item lines on one receipt
 # At most 30 digits, 10 of them after the point: room for any receipt, and no 1e999999999.
 BoundedDecimal = Annotated[Decimal, Field(max_digits=30, decimal_places=10)]
+# Length limits are validators, so the JSON schema sent to the model has none (Gemini refuses them).
+Name = Annotated[str, at_most(MAX_TEXT, "characters")]
 
 # Decimal that never comes from a float. Accepts str, int and Decimal.
 ExactDecimal = Annotated[BoundedDecimal, BeforeValidator(_reject_float, json_schema_input_type=str)]
@@ -51,7 +54,7 @@ OptionalExactDecimal = Annotated[
 # unsupported currency is never rejected.
 Currency = Annotated[Literal["IDR", "USD"], WithJsonSchema({"type": "string"})]
 class ReceiptItem(Claim):
-    name: str = Field(max_length=MAX_TEXT, description="Item name as printed on the receipt.")
+    name: Name = Field(description="Item name as printed on the receipt.")
     quantity: ExactDecimal = Field(
         description='Quantity as a plain number string, for example "2" or "0.5". Use "1" if none is printed.'
     )
@@ -64,7 +67,7 @@ class ReceiptItem(Claim):
 
 
 class ReceiptClaims(Claim):
-    store: str = Field(max_length=MAX_TEXT, description="Store or merchant name as printed on the receipt.")
+    store: Name = Field(description="Store or merchant name as printed on the receipt.")
     currency: Currency = Field(
         default="USD",
         description=(
@@ -79,8 +82,8 @@ class ReceiptClaims(Claim):
             "for example 2026-03-04T14:30:00+07:00. null if the receipt prints no date. Never guess one."
         )
     )
-    items: list[ReceiptItem] = Field(
-        max_length=MAX_ITEMS, description="Purchased items, one entry per printed item line, in order."
+    items: Annotated[list[ReceiptItem], at_most(MAX_ITEMS, "items")] = Field(
+        description="Purchased items, one entry per printed item line, in order."
     )
     subtotal: OptionalExactDecimal = Field(
         description="Subtotal before tax, as a plain number string. null if the receipt does not print one."

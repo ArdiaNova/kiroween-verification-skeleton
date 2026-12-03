@@ -497,3 +497,9 @@ def test_any_realistic_amount_is_still_accepted(amount: Decimal) -> None:
     from apps.receipt_checker.schema import ReceiptClaims
     claims = ReceiptClaims.model_validate({**BOUNDED, "total": str(amount)})
     assert claims.total == amount
+
+
+def test_the_schema_sent_to_the_model_has_no_length_limits() -> None:
+    # Gemini refuses a response schema with them ("too many states for serving")
+    text = json.dumps(PACK.schema.model_json_schema())
+    assert "maxLength" not in text and "maxItems" not in text

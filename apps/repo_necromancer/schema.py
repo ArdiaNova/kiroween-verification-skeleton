@@ -11,6 +11,7 @@ from typing import Annotated, Any
 
 from pydantic import BeforeValidator, Field
 
+from core.bounds import at_most
 from core.models import Claim
 
 CLAIM_KINDS = ("non_negative", "idempotent", "bounded", "round_trip")
@@ -35,10 +36,9 @@ Params = Annotated[dict[str, str], BeforeValidator(_blank_for_null)]
 
 
 class CodeClaim(Claim):
-    id: str = Field(max_length=50, description='Short id for the claim, for example "c1".')
-    statement: str = Field(max_length=1000, description="The claim in one sentence, as the description makes it.")
-    kind: str = Field(
-        max_length=50,
+    id: Annotated[str, at_most(50, "characters")] = Field(description='Short id for the claim, for example "c1".')
+    statement: Annotated[str, at_most(1000, "characters")] = Field(description="The claim in one sentence, as the description makes it.")
+    kind: Annotated[str, at_most(50, "characters")] = Field(
         description="Kind of claim. One of: " + ", ".join(CLAIM_KINDS) + "."
     )
     params: Params = Field(
@@ -55,5 +55,5 @@ class CodeClaims(Claim):
         max_length=MAX_SOURCE_CHARS,
         description="The Python source of the single function or module that is checked.",
     )
-    description: str = Field(max_length=5000, description="What the author says the code does.")
-    claims: list[CodeClaim] = Field(max_length=20, description="Behavioral claims taken from the description.")
+    description: Annotated[str, at_most(5000, "characters")] = Field(description="What the author says the code does.")
+    claims: Annotated[list[CodeClaim], at_most(20, "claims")] = Field(description="Behavioral claims taken from the description.")
