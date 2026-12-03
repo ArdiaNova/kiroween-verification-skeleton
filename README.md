@@ -65,7 +65,7 @@ Never commit a key.
 | `RATE_LIMIT_PER_VISITOR` | all | Requests per visitor per day. | `20` |
 | `RATE_LIMIT_PER_DAY` | all | Requests per day for the whole server. | `200` |
 | `ENABLED_PACKS` | web | Comma-separated allowlist of packs. Only these are imported. | `receipt_checker` |
-| `TRUSTED_PROXY_HEADER` | web | Header that holds the client address behind a proxy, for example `X-Forwarded-For`. The rightmost entry is used. Without it the connection address is the visitor id. | none |
+| `TRUSTED_PROXY_HEADER` | web | Header that holds the client address behind a proxy, for example `X-Forwarded-For`. The rightmost entry is used. Without it the connection address is used. Rate limits always count this address. Reviews and records belong to the browser: the page sets an anonymous, random `visitor` cookie (HttpOnly, SameSite=Lax), so two people behind one address keep separate ledgers. A client without cookies is told apart by its address. | none |
 | `WEB_HOST` | web | Address to listen on. | `127.0.0.1` |
 | `WEB_PORT` | web | Port to listen on. | `8000` |
 | `TELEGRAM_TOKEN` | Telegram | Bot token from BotFather. | none |

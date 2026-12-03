@@ -13,6 +13,7 @@ import apps.receipt_checker.erp as erp_package
 ROUTE_METHODS = {"get", "post", "api_route"}
 MAX_STATEMENTS_IN_A_ROUTE = 12
 ALLOWED_CALLS = {
+    "ensure_visitor_cookie", "client_ip",
     # erp package functions
     "audit_view", "records_view", "products_view", "movement_view", "product_rows", "normalize_name",
     "ledger_view", "ledger_lines",

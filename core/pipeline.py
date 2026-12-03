@@ -78,7 +78,13 @@ def start(
     audio: bytes | None = None,
     hint: str | None = None,
     visitor_id: str,
+    limit_key: str | None = None,
 ) -> Review:
+    """Extract, verify and open a review owned by visitor_id.
+
+    limit_key is what the rate limit counts (default: visitor_id). An adapter can pass a
+    key the visitor cannot reset, such as the client address.
+    """
     if audio is not None and ctx.transcriber is None:
         raise StageError("start", AUDIO_OFF)
     if audio is not None and (text is not None or image is not None):
@@ -86,7 +92,7 @@ def start(
     if not visitor_id:
         raise StageError("start", "A visitor id is required.")
     domain = _get_pack(pack, "start")
-    ctx.limiter.check_and_record(visitor_id)
+    ctx.limiter.check_and_record(limit_key or visitor_id)
     if audio is not None:
         text = transcribe_audio(ctx.transcriber, audio)  # the transcript is used as plain text input
     extraction = extract(domain, ctx.client, text=text, image=image, clock=ctx.clock, hint=hint)

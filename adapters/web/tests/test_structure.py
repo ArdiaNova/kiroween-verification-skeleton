@@ -17,6 +17,7 @@ EXPECTED_ROUTES = {"health", "edit_route", "approve_route", "reject_route", "sam
 # Everything a route body may call: the four pipeline functions, the sample replay, and adapter helpers
 # that only read the request or shape the answer.
 ALLOWED_CALLS = {
+    "ensure_visitor_cookie", "client_ip",
     "start", "edit", "approve", "reject", "replay_sample",
     "review_view", "record_view", "visitor", "pack_named", "hint_for", "decode_image", "_expire_old_reviews", "page_response",
     "WebError", "list",

@@ -25,8 +25,9 @@ normal pending review owned by the visitor, and it expires after the normal TTL.
 ctx=None the samples use a private SQLite file in a temporary folder that is removed when
 the app is discarded.
 
-Visitor id: the client IP. A forwarding header is used only when trusted_proxy_header names
-it, and then its rightmost entry is used.
+Visitor id: the anonymous id in the browser's "visitor" cookie (set when a page loads),
+else the client IP. Rate limits always count the client IP. A forwarding header is used
+only when trusted_proxy_header names it, and then its rightmost entry is used.
 
 Errors are JSON, {"stage": ..., "message": ...}. A traceback or the text of an internal
 exception is never returned. Unexpected errors answer 500 with a generic message and are
@@ -56,7 +57,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from adapters.web.erp import PRIVATE_HEADERS, install_erp
 from adapters.web.pages import load_assets, page_response
-from adapters.web.inputs import MAX_TEXT_CHARS, WebError, decode_image, visitor_id_from
+from adapters.web.inputs import MAX_TEXT_CHARS, WebError, decode_image, ensure_visitor_cookie, owner_id, visitor_id_from
 from adapters.web.replay import NoLimiter, ReplayClient, SampleData, load_samples, replay_sample
 from core.clock import Clock, utc_now
 from core.errors import StageError
@@ -283,6 +284,11 @@ def create_app(
         return loaded
 
     def visitor(request: Request) -> str:
+        """The owner of reviews and records: the browser's cookie id, else the client IP."""
+        return owner_id(request, trusted_proxy_header)
+
+    def client_ip(request: Request) -> str:
+        """The rate-limit key. Clearing cookies does not reset it."""
         return visitor_id_from(request, trusted_proxy_header)
 
     def hint_for(loaded: LoadedPack, body: StartBody) -> str | None:
@@ -297,8 +303,8 @@ def create_app(
             raise WebError(422, "start", str(exc)[:200]) from exc
 
     @app.api_route("/", methods=["GET", "HEAD"])  # HEAD: link previews and uptime monitors
-    def page() -> Response:
-        return page_response(assets, "/")
+    def page(request: Request) -> Response:
+        return ensure_visitor_cookie(request, page_response(assets, "/"))
 
     @app.get("/static/app.js")
     def page_script() -> Response:
@@ -368,7 +374,8 @@ def create_app(
         _expire_old_reviews(ctx)
         hint = hint_for(loaded, body)
         image = decode_image(body.image_base64) if body.image_base64 is not None else None
-        review = start(ctx, pack, text=body.text, image=image, hint=hint, visitor_id=visitor(request))
+        review = start(ctx, pack, text=body.text, image=image, hint=hint, visitor_id=visitor(request),
+                       limit_key=client_ip(request))
         return review_view(review)
 
     return app

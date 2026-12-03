@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import base64
 import binascii
+import re
+import secrets
 
 from starlette.requests import Request
+from starlette.responses import Response
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # decoded size
 MAX_TEXT_CHARS = 20_000
@@ -68,3 +71,35 @@ def visitor_id_from(request: Request, trusted_header: str | None) -> str:
         if entries and len(entries[-1]) <= MAX_VISITOR_ID_CHARS:
             return entries[-1]
     return request.client.host if request.client else "unknown"
+
+
+VISITOR_COOKIE = "visitor"
+VISITOR_COOKIE_DAYS = 365
+_TOKEN = re.compile(r"[A-Za-z0-9_-]{22}")  # secrets.token_urlsafe(16)
+
+
+def browser_token(request: Request) -> str | None:
+    """The anonymous id in this browser's cookie, or None when it has none (or a bad one)."""
+    token = request.cookies.get(VISITOR_COOKIE)
+    return token if token is not None and _TOKEN.fullmatch(token) else None
+
+
+def owner_id(request: Request, trusted_header: str | None) -> str:
+    """Who owns reviews and records: the browser's cookie id, or the client IP without one.
+
+    The cookie is set when a page loads, so a browser always has one for its API calls.
+    A client without cookies (curl, a script) is told apart by its IP, as before.
+    """
+    token = browser_token(request)
+    return f"browser:{token}" if token else visitor_id_from(request, trusted_header)
+
+
+def ensure_visitor_cookie(request: Request, response: Response) -> Response:
+    """Give a browser without an id a new random one. HttpOnly, SameSite=Lax, Secure on HTTPS."""
+    if browser_token(request) is None:
+        secure = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+        response.set_cookie(
+            VISITOR_COOKIE, secrets.token_urlsafe(16), max_age=VISITOR_COOKIE_DAYS * 86400,
+            httponly=True, samesite="lax", secure=secure, path="/",
+        )
+    return response
