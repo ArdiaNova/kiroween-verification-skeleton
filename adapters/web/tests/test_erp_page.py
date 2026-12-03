@@ -227,6 +227,26 @@ def test_tables_scroll_sideways_and_controls_meet_the_touch_target() -> None:
     assert all(q.strip().startswith("(min-width:") for q in queries)  # mobile first
 
 
+def test_long_audit_values_wrap_and_scroll_inside_a_value_box() -> None:
+    rule = re.search(r"\.value-box\s*\{([^}]*)\}", CSS)
+    assert rule, "erp.css has no .value-box rule"
+    declarations = re.sub(r"\s+", "", rule.group(1))
+    for expected in ("white-space:pre-wrap", "overflow-wrap:anywhere", "max-height:10rem", "overflow:auto", "max-width:"):
+        assert expected in declarations, expected
+    assert re.search(r"\.value-box[^{]*\{", CSS) and not re.search(r"\.value-box[^{]*\{[^}]*white-space:\s*nowrap", CSS)
+    # time, kind and field cells keep the table-wide nowrap
+    assert re.search(r"th,\s*td\s*\{[^}]*white-space:\s*nowrap", CSS)
+    # the desktop rule must not let the box run past the page
+    assert "overflow-x: visible" in CSS and "min(" in rule.group(1)
+
+
+def test_the_script_puts_the_old_and_new_audit_values_in_a_value_box() -> None:
+    assert re.search(r'el\(\s*"div"\s*,\s*text\s*,\s*"value-box"\s*\)', JS)
+    body = JS[JS.index("function renderAuditEntries"):]
+    body = body[:body.index("\n  }\n")]
+    assert body.count("valueCell(row,") == 2 and body.count("cell(row,") == 3
+
+
 def test_the_demo_banner_does_not_rely_on_color_alone() -> None:
     assert re.search(r"\.demo-banner\s*\{[^}]*border:\s*2px dashed", CSS)
     assert "Demo data" in PAGE.by_id("demo-banner")["text"]
@@ -383,6 +403,8 @@ def test_the_audit_view_lists_every_entry_the_model_reading_the_approval_and_mov
     assert [row[2] for row in shown["entries"]] == [e["field_path"] for e in audit["entries"]]
     edit = next(row for row, e in zip(shown["entries"], audit["entries"]) if e["kind"] == "edit")
     assert edit[3] != "" and edit[4] != "" and edit[3] != edit[4]
+    for cells in shown["valueBoxes"]:  # only the Old value and New value columns hold a value-box
+        assert [[c for c in cell] for cell in cells] == [[], [], [], ["div.value-box"], ["div.value-box"]]
     assert shown["facts"] == ["Record", audit["record_id"], "Approved at", audit["approved_at"].replace("T", " ")[:19], "Model", audit["model"],
                               "Prompt version", audit["prompt_version"]]
     assert shown["read"].startswith(audit["model_read"]["store"]) and shown["final"].startswith(audit["final"]["store"])

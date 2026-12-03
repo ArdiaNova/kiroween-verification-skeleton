@@ -167,7 +167,8 @@ function chart(page) {
 function oneAudit(page) {
   return {
     facts: page.el("audit-facts").children.map((n) => n.textContent), read: page.el("audit-read").textContent,
-    final: page.el("audit-final").textContent, entries: rows(page, "audit-body"), findings: page.el("audit-findings").children.map((n) => n.textContent),
+    final: page.el("audit-final").textContent, entries: rows(page, "audit-body"),
+    valueBoxes: page.el("audit-body").children.map((tr) => tr.children.map((td) => td.children.map((n) => n.tagName + "." + n.className))), findings: page.el("audit-findings").children.map((n) => n.textContent),
   };
 }
 

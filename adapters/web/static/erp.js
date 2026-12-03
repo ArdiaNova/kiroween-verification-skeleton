@@ -267,6 +267,13 @@
     });
   }
 
+  // Long values (the extraction JSON) wrap and scroll inside a box instead of widening the page.
+  function valueCell(row, text) {
+    const td = document.createElement("td");
+    td.appendChild(el("div", text, "value-box"));
+    row.appendChild(td);
+  }
+
   function renderAuditEntries(entries) {
     const body = $("audit-body");
     clear(body);
@@ -275,8 +282,8 @@
       cell(row, moment(entry.at));
       cell(row, entry.kind);
       cell(row, entry.field_path);
-      cell(row, entry.old_text === null ? "" : entry.old_text);
-      cell(row, (entry.new_text === null ? "" : entry.new_text) + (entry.truncated ? " (shortened)" : ""));
+      valueCell(row, entry.old_text === null ? "" : entry.old_text);
+      valueCell(row, (entry.new_text === null ? "" : entry.new_text) + (entry.truncated ? " (shortened)" : ""));
       body.appendChild(row);
     });
   }

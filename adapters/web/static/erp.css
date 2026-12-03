@@ -123,6 +123,15 @@ td button,
   white-space: nowrap;
 }
 
+/* Audit values: long text wraps and scrolls inside its own box. The time, kind and field cells keep the nowrap above. */
+.value-box {
+  max-width: min(28rem, 70vw);
+  max-height: 10rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Per-currency totals */
 .totals {
   display: flex;
