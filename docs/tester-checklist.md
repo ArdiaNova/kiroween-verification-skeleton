@@ -143,6 +143,7 @@ Samples with earlier receipts (Planted possible duplicate idr, Planted unusual p
 - [ ] **W4.15** Year only and text date. Do: type `2099` and save, then `30 May 2099` and save. **Known (K13.15):** `2099` is read as 2099 seconds after 1 Jan 1970 (a "more than five years in the past" warning), and `30 May 2099` gives a red "invalid" notice.
 - [ ] **W4.16** In the review of "Clean usd", press "Remove item 1". Expect: the item is gone and the line-sum error appears. Press "Add item": an empty item is added at the end. Clear the Store box and save: no error, Store stays empty.
 - [ ] **W4.17** [Browser] Read a receipt live. Expect: a notice counting seconds ("Reading your receipt… 3 s") while it runs, and under the Review heading "Read by <model> in N s. The numbers were checked by rules, not by the model."
+- [ ] **W4.18** [Browser] Load "Planted line sum matches subtotal usd". Expect: "What was read" shows the printed receipt (beside the form on a wide window), the Subtotal box has a red border, the finding says "Look at: Subtotal" and has a button "Use Subtotal 19.99". Press it: the error is gone. For a photo, "What was read" shows the photo.
 
 ## 4A. Ledger sheet (start A)
 

@@ -460,6 +460,22 @@ scenarios.editing_values_and_the_item_list = async () => {
   const inputmode = page.field("Total").element.getAttribute("inputmode");
   return { edits: edits(), inputmode };
 };
+scenarios.the_review_shows_its_work = async () => {
+  const page = await startPage({});
+  page.el("sample-select").value = names.line;
+  await fire(page.el("sample-select"), "change");
+  await fire(page.el("sample-button"), "click");
+  const buttons = [];
+  const walk = (node) => (node.children || []).forEach((c) => { if (c.tagName === "BUTTON") buttons.push(c); walk(c); });
+  walk(page.el("findings"));
+  const flagged = page.fields().filter((f) => f.element.className === "flagged").map((f) => f.label);
+  const shown = { sourceHidden: page.el("review-source").hidden, text: page.el("review-text").textContent, photoHidden: page.el("review-photo").hidden };
+  const fix = buttons.find((b) => b.className === "fix-action");
+  const label = fix ? fix.textContent : null;
+  if (fix) await fire(fix, "click");
+  const edits = page.requests.filter((r) => r.path.endsWith("/edit")).map((r) => r.body.changes);
+  return { flagged, shown, label, edits, notice: page.el("notice").textContent, findingsText: page.el("findings").textContent };
+};
 scenarios.host_errors_get_plain_messages = async () => {
   const notices = [];
   for (const status of [504, 413, 503, 500]) {

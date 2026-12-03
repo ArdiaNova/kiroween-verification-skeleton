@@ -62,6 +62,7 @@
   const DATE_TIME = /^\d{4}-\d{2}-\d{2}T/;
   const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
   const templates = {}; // list path -> keys and kinds of one entry, so an empty entry can be added
+  let readSource = { text: "", photo: "" }; // what the current review was read from, shown beside the form
   let fieldCounter = 0;
 
   const $ = (id) => document.getElementById(id);
@@ -232,6 +233,46 @@
 
   // ---- showing a review ------------------------------------------------------------------
 
+  // "items.0.line_total" -> "Item 1 line total"
+  function pathLabel(path) {
+    return path.split(".").map((part) => (/^\d+$/.test(part) ? "Item " + (Number(part) + 1) : part.replace(/_/g, " ")))
+      .join(" ").replace(/^./, (c) => c.toUpperCase()).replace(/ Item /, " item ").replace(/^Items /, "");
+  }
+
+  function fixButton(fix) {
+    const text = Object.keys(fix).map((path) => pathLabel(path) + " " + fix[path]).join(", ");
+    const button = make("button", "fix-action", "Use " + text);
+    button.type = "button";
+    button.addEventListener("click", () => guarded(() => applyFix(fix)));
+    return button;
+  }
+
+  // A fix comes from the rule's own arithmetic, never from the model, and only a person applies it.
+  async function applyFix(fix) {
+    const changes = collectChanges();
+    Object.keys(fix).forEach((path) => { changes[path] = fix[path]; });
+    showReview(await api("POST", reviewPath("edit"), { changes: changes }));
+    showNotice("Fixed with the rule's own numbers. The checks ran again.", "success");
+  }
+
+  function markFields(findings) {
+    const flagged = new Set();
+    findings.forEach((finding) => (finding.fields || []).forEach((path) => flagged.add(path)));
+    state.fields.forEach((field) => {
+      const on = flagged.has(field.path);
+      field.input.className = on ? "flagged" : "";
+      field.input.setAttribute("aria-invalid", on ? "true" : "false");
+    });
+  }
+
+  function showSource() {
+    $("review-text").textContent = readSource.text;
+    $("review-text").hidden = !readSource.text;
+    if (readSource.photo) $("review-photo").src = readSource.photo;
+    $("review-photo").hidden = !readSource.photo;
+    $("review-source").hidden = !readSource.text && !readSource.photo;
+  }
+
   function renderFindings(findings) {
     const box = $("findings");
     box.replaceChildren();
@@ -247,6 +288,10 @@
       const item = make("li", "finding severity-" + (known ? finding.severity : "info"));
       item.appendChild(make("span", "badge", severity.symbol + " " + severity.label));
       item.appendChild(make("p", "message", finding.message));
+      if (finding.fields && finding.fields.length) {
+        item.appendChild(make("p", "finding-fields", "Look at: " + finding.fields.map(pathLabel).join(", ")));
+      }
+      if (finding.fix) item.appendChild(fixButton(finding.fix));
       const details = make("details");
       details.appendChild(make("summary", "", "Evidence"));
       details.appendChild(make("pre", "", JSON.stringify(finding.evidence, null, 2)));
@@ -375,6 +420,8 @@
     renderFindings(review.findings);
     showMascot(review.findings);
     renderForm(review.claims);
+    markFields(review.findings);
+    showSource();
     hide("input-section");
     hide("done-section");
     show("review-section");
@@ -440,6 +487,7 @@
   // A live read can take a while: the notice counts the seconds so the page does not look stuck.
   async function readReceipt() {
     const body = await buildStartBody();
+    readSource = { text: body.text || "", photo: body.image_base64 ? state.previewUrl || "" : "" };
     const started = Date.now();
     const words = profile().reading;
     const tick = () => showNotice(words + "\u2026 " + Math.round((Date.now() - started) / 1000) + " s", "info");
@@ -458,6 +506,7 @@
   async function trySample() {
     const name = $("sample-select").value;
     if (!name) throw new Error("Choose a sample first.");
+    readSource = { text: state.samples.get(name) ? state.samples.get(name).text : "", photo: "" };
     showReview(await api("POST", "/" + encodeURIComponent(state.pack) + "/sample/" + encodeURIComponent(name)), null);
   }
 

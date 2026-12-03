@@ -26,6 +26,14 @@ class Finding(BaseModel):
     severity: Severity
     message: str
     evidence: dict[str, Any] = Field(description="Values that triggered the rule.")
+    fields: list[str] = Field(
+        default_factory=list,
+        description='Claim field paths the finding is about, for example "subtotal" or "items.0.line_total".',
+    )
+    fix: dict[str, Any] | None = Field(
+        default=None,
+        description="Field path to value: a correction the rule worked out itself, never the model. Applied only by a person.",
+    )
 
 
 class AuditEntry(BaseModel):

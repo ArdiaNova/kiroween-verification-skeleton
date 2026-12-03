@@ -535,3 +535,12 @@ def test_clearing_text_numbers_and_dates_and_changing_the_item_list(report) -> N
     assert remove == {"items": [b2]}  # the pending name edit is kept inside the new list
     assert add["items"][-1] == {"name": "", "quantity": "0", "unit_price": "0", "line_total": "0"} and len(add["items"]) == 3
     assert data["inputmode"] == "decimal"
+
+
+def test_the_review_shows_what_was_read_flags_the_field_and_offers_the_rules_fix(report, captured) -> None:
+    data = report["the_review_shows_its_work"]
+    text = next(s["text"] for s in captured["listing"]["samples"] if s["name"] == LINE)
+    assert data["shown"] == {"sourceHidden": False, "text": text, "photoHidden": True}
+    assert data["flagged"] == ["Subtotal"] and "Look at: Subtotal" in data["findingsText"]
+    assert data["label"] == "Use Subtotal 19.99"
+    assert data["edits"] == [{"subtotal": "19.99"}]

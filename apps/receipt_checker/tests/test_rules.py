@@ -1093,3 +1093,46 @@ def test_line_sum_property_without_a_subtotal_compares_with_the_total(lines: lis
     assert bool(found) == (delta != 0)
     if found:
         assert found[0].evidence["difference"] == str(delta) and "subtotal" not in found[0].evidence
+
+
+# ---- fields and fixes ------------------------------------------------------------------
+
+
+def _apply(claims: ReceiptClaims, fix: dict) -> ReceiptClaims:
+    from core.edits import apply_changes
+    edited, _ = apply_changes(claims.model_dump(mode="json"), fix)
+    return ReceiptClaims.model_validate(edited)
+
+
+def test_each_arithmetic_finding_names_its_fields_and_offers_a_fix() -> None:
+    (line,) = line_sum_matches_subtotal(make(subtotal="56000"), CTX)
+    assert line.fields == ["subtotal"] and line.fix == {"subtotal": "55000"}
+    (total,) = subtotal_plus_tax_equals_total(make(total="1"), CTX)
+    assert total.fields == ["subtotal", "tax", "total"] and set(total.fix) == {"total"}
+    (qty,) = qty_times_price_equals_line(make(items=[item("A", "2", "3", "7")], subtotal="7"), CTX)
+    assert qty.fields == ["items.0.line_total"] and qty.fix == {"items.0.line_total": "6"}
+
+
+@FAST
+@given(lines=st.lists(st.integers(0, 10**9), min_size=1, max_size=6), delta=st.integers(-10**6, 10**6).filter(bool))
+def test_property_applying_the_line_sum_fix_clears_the_finding(lines: list[int], delta: int) -> None:
+    items = [item(f"i{n}", "1", str(v), str(v)) for n, v in enumerate(lines)]
+    claims = make(items=items, subtotal=str(sum(lines) + delta), tax=None, total=str(sum(lines) + delta))
+    (finding,) = line_sum_matches_subtotal(claims, CTX)
+    assert line_sum_matches_subtotal(_apply(claims, finding.fix), CTX) == []
+
+
+@FAST
+@given(subtotal=st.integers(0, 10**9), tax=st.integers(0, 10**7), delta=st.integers(-10**6, 10**6).filter(bool))
+def test_property_applying_the_total_fix_clears_the_finding(subtotal: int, tax: int, delta: int) -> None:
+    claims = make(subtotal=str(subtotal), tax=str(tax), total=str(subtotal + tax + delta))
+    (finding,) = subtotal_plus_tax_equals_total(claims, CTX)
+    assert subtotal_plus_tax_equals_total(_apply(claims, finding.fix), CTX) == []
+
+
+@FAST
+@given(quantity=st.integers(1, 1000), price=st.integers(0, 10**6), delta=st.integers(-10**5, 10**5).filter(bool))
+def test_property_applying_the_line_total_fix_clears_the_finding(quantity: int, price: int, delta: int) -> None:
+    claims = make(items=[item("A", str(quantity), str(price), str(quantity * price + delta))], subtotal=None, tax=None)
+    (finding,) = qty_times_price_equals_line(claims, CTX)
+    assert qty_times_price_equals_line(_apply(claims, finding.fix), CTX) == []

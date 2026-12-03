@@ -74,7 +74,14 @@
       <h2 id="review-heading" tabindex="-1">Review</h2>
       <p id="read-by" class="hint"></p>
       <div id="findings"></div>
-      <form id="edit-form" novalidate></form>
+      <div class="review-body">
+        <details id="review-source" class="review-source" open hidden>
+          <summary>What was read</summary>
+          <img id="review-photo" alt="The photo that was read" hidden>
+          <pre id="review-text" hidden></pre>
+        </details>
+        <form id="edit-form" novalidate></form>
+      </div>
       <div class="actions">
         <button type="button" id="save-button">Save changes</button>
         <button type="button" id="approve-button" class="primary">Approve</button>

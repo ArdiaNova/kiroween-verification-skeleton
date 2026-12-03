@@ -71,8 +71,15 @@ def _name_key(name: str) -> str:
     return name.strip().casefold()
 
 
-def _finding(rule_id: str, severity: Severity, message: str, evidence: dict[str, Any]) -> Finding:
-    return Finding(rule_id=rule_id, severity=severity, message=message, evidence=evidence)
+def _finding(
+    rule_id: str,
+    severity: Severity,
+    message: str,
+    evidence: dict[str, Any],
+    fields: list[str] | None = None,
+    fix: dict[str, str] | None = None,
+) -> Finding:
+    return Finding(rule_id=rule_id, severity=severity, message=message, evidence=evidence, fields=fields or [], fix=fix)
 
 
 def _past_receipts(ctx: RuleContext) -> list[tuple[Record, ReceiptClaims]]:
@@ -134,7 +141,7 @@ def line_sum_matches_subtotal(claims: ReceiptClaims, ctx: RuleContext) -> list[F
         "item_count": len(claims.items),
         "tolerance": _text(_tolerance(cur)),
     }
-    return [_finding("line_sum_matches_subtotal", Severity.error, message, evidence)]
+    return [_finding("line_sum_matches_subtotal", Severity.error, message, evidence, [name], {name: _text(line_sum)})]
 
 
 def subtotal_plus_tax_equals_total(claims: ReceiptClaims, ctx: RuleContext) -> list[Finding]:
@@ -166,7 +173,8 @@ def subtotal_plus_tax_equals_total(claims: ReceiptClaims, ctx: RuleContext) -> l
         "difference": _text(_CTX.subtract(total, expected)),
         "tolerance": _text(_tolerance(cur)),
     }
-    return [_finding("subtotal_plus_tax_equals_total", Severity.error, message, evidence)]
+    fields = ["subtotal", "tax", "total"] + (["other_charges"] if claims.other_charges is not None else [])
+    return [_finding("subtotal_plus_tax_equals_total", Severity.error, message, evidence, fields, {"total": _text(expected)})]
 
 
 def qty_times_price_equals_line(claims: ReceiptClaims, ctx: RuleContext) -> list[Finding]:
@@ -192,7 +200,8 @@ def qty_times_price_equals_line(claims: ReceiptClaims, ctx: RuleContext) -> list
             "line_total": _text(line_total),
             "tolerance": _text(_tolerance(cur)),
         }
-        findings.append(_finding("qty_times_price_equals_line", Severity.error, message, evidence))
+        path = f"items.{index}.line_total"
+        findings.append(_finding("qty_times_price_equals_line", Severity.error, message, evidence, [path], {path: _text(expected)}))
     return findings
 
 
@@ -224,7 +233,7 @@ def possible_duplicate(claims: ReceiptClaims, ctx: RuleContext) -> list[Finding]
         "store": store, "currency": cur, "total": _text(total), "date": day,
         "matching_record_ids": matches,
     }
-    return [_finding("possible_duplicate", Severity.warning, message, evidence)]
+    return [_finding("possible_duplicate", Severity.warning, message, evidence, ["store", "total", "date"])]
 
 
 def _earlier_prices(ctx: RuleContext, currency: str) -> dict[str, list[Decimal]]:
@@ -276,7 +285,7 @@ def unusual_price(claims: ReceiptClaims, ctx: RuleContext) -> list[Finding]:
             "high_ratio": _text(UNUSUAL_HIGH_RATIO),
             "low_ratio": _text(UNUSUAL_LOW_RATIO),
         }
-        findings.append(_finding("unusual_price", Severity.warning, message, evidence))
+        findings.append(_finding("unusual_price", Severity.warning, message, evidence, [f"items.{index}.unit_price"]))
     return findings
 
 
@@ -301,7 +310,7 @@ def implausible_date(claims: ReceiptClaims, ctx: RuleContext) -> list[Finding]:
         "latest_allowed": latest.isoformat(),
         "earliest_allowed": earliest.isoformat(),
     }
-    return [_finding("implausible_date", Severity.warning, message, evidence)]
+    return [_finding("implausible_date", Severity.warning, message, evidence, ["date"])]
 
 
 RULES = [

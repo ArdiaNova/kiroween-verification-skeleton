@@ -427,3 +427,60 @@ summary {
   margin-top: 0.5rem;
   font-size: 0.875rem;
 }
+
+/* "Show your work": the input beside the form, flagged fields, rule fixes */
+.review-source {
+  margin: 1rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+}
+
+.review-source pre {
+  margin: 0.5rem 0 0;
+  white-space: pre-wrap;
+  font-size: 0.8rem;
+}
+
+.review-source img {
+  display: block;
+  max-width: 100%;
+  margin-top: 0.5rem;
+  border-radius: 0.5rem;
+}
+
+input.flagged {
+  border: 2px solid var(--severity-error);
+  background: color-mix(in srgb, var(--severity-error) 12%, transparent);
+}
+
+.finding-fields {
+  margin: 0.25rem 0;
+  font-size: 0.875rem;
+}
+
+.fix-action {
+  margin: 0.25rem 0 0.5rem;
+}
+
+@media (min-width: 64rem) {
+  #review-section:not([hidden]) {
+    position: relative;
+    left: 50%;
+    width: min(96vw, 72rem);
+    transform: translateX(-50%);
+  }
+
+  .review-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .review-source {
+    position: sticky;
+    top: 1rem;
+    margin: 0;
+  }
+}
