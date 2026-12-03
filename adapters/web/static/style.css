@@ -484,3 +484,6 @@ input.flagged {
     margin: 0;
   }
 }
+.notice-action {
+  margin-left: 0.5rem;
+}

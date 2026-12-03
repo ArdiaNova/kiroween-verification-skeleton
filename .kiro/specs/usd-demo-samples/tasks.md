@@ -61,10 +61,49 @@ Remove unlicensed images, add the USD planted sample with a fix test, commit and
   - Check duration (at most 180 s) and 1280x720 with `ffprobe`. Stop the server afterwards.
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5_
 
-- [-] 9. Commit and push the fixes
+- [x] 9. Commit and push the fixes
   - Stage specific files only: the ERP code fix, any test change, `.kiro/specs/usd-demo-samples/tasks.md` and `tasks.meta.json`. Do not stage `apps/receipt_checker/samples/own/`.
   - Commit with a clear message and push to `origin main`.
   - _Requirements: 9.1, 9.2, 9.3_
+
+- [x] 10. Restore the IDR demo video (manual/ops task, no code tests)
+  - Record `sha256sum ~/Videos/kiroween-demo-usd.mp4` before starting. Do NOT touch that file.
+  - First find out how the overwrite happened. Inspect `~/Videos/kiroween-video-src/build-usd.py`, `record-usd.js`, `/tmp/video/build*.py` and any output-path constants. Fix any wrong output path and report the cause.
+  - Rebuild `~/Videos/kiroween-demo.mp4` from the ORIGINAL `~/Videos/kiroween-video-src/record.js` and `build.py` (IDR-led: scene 2 selects IDR and `planted_subtotal_plus_tax_equals_total_idr`). Use the caption-bar layout from `build-usd.py` so captions do not cover content, and save that change into `build.py`.
+  - Work in `/tmp/video-idr` with a fresh SQLite DB, and run the local server on port 8130. Never use Neon.
+  - Verify every scene by viewing extracted frames, with no errors or covered content. Check duration (at most 180 s) and 1280x720 with `ffprobe`.
+  - Stop the server. Confirm the sha256 of `kiroween-demo-usd.mp4` is unchanged.
+  - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8_
+
+- [x] 11. Retry invalid model output, and add a "Try again" action
+  - In `core/extract.py` replace `MAX_RETRIES = 2` with `DEFAULT_RETRIES = 2` (unchanged) and a limit of 3. Add `retries` and `monotonic` arguments to `extract`. An out-of-range value raises `StageError("extract", ...)`. Log each rejected attempt (field paths only). Start no new attempt after `RETRY_START_LIMIT = 120` s. The final message reports the real attempt count.
+  - In `core/llm_fallback.py` add `FallbackClient.answer_rejected()`: when the backup's answer was invalid, the retry goes to the primary again instead of staying on the backup for the cooldown. `extract` calls it when the client has it. Keep `core/` generic.
+  - Add `extract_retries` to `PipelineContext` and `PipelineContext.build` in `core/pipeline.py`, and pass it from `start()`. Add `retries_from_env` to `core/config.py` (env `EXTRACT_MAX_RETRIES`, ValueError naming the variable if it is not an integer 0..3) and use it in `context_from_env`. Document the variable in `README.md`.
+  - In `adapters/web/static/app.js`, show a plain message and a "Try again" button in `#notice` when a live read fails (no status, 5xx, or 422 from stage `extract`). The button calls `guarded(readReceipt)` on the same input. Build it with `make()`, with no inline handlers (strict CSP).
+  - Tests: update `tests/test_extract.py` (constants, attempt count, `retries=0`, out-of-range, time limit, Hypothesis over `retries` 0..3); add `answer_rejected` and root-cause scenario tests in `tests/test_llm_fallback.py`; add env parser tests in `tests/test_config.py`; add page tests with `page_harness.js` scenarios in `adapters/web/tests/test_page_script.py`.
+  - Run `.venv/bin/pytest tests adapters/web apps/receipt_checker -q`.
+  - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7_
+
+- [x] 12. Make long values in the `/erp` audit table wrap or scroll inside their cell
+  - In `adapters/web/static/erp.js` `renderAuditEntries`, put the Old value and New value text in a `div.value-box`. In `adapters/web/static/erp.css` add `.value-box` with `white-space: pre-wrap`, `overflow-wrap: anywhere`, `max-height: 10rem`, `overflow: auto` and a `max-width`. Keep the time, kind and field cells on one line. Check the 64rem rule that sets `.table-scroll` to `overflow-x: visible`.
+  - Add static checks in `adapters/web/tests/test_erp_page.py` for the CSS rule and the markup, and extend the Node harness check for the two value columns.
+  - Run `.venv/bin/pytest adapters/web -q`.
+  - _Requirements: 12.1, 12.2, 12.3_
+
+- [-] 13. Commit, push and smoke check production
+  - Stage the files of tasks 11 and 12 and `.kiro/specs/usd-demo-samples/*` by name. Never stage `apps/receipt_checker/samples/own/`. Commit with a clear message and `git push origin main`.
+  - Check that `https://kiroween-verification-skeleton-tau.vercel.app/` returns 200 (retry for a few minutes while Vercel deploys).
+  - Read `planted_subtotal_plus_tax_equals_total_usd` with `POST /receipt_checker/sample/<name>` and a cookie jar. Do NOT call approve, so nothing is saved to Neon.
+  - _Requirements: 13.1, 13.2, 13.3, 13.4_
+
+- [~] 14. Record the final combined demo video (manual/ops task, no code tests)
+  - Record `sha256sum` of `~/Videos/kiroween-demo.mp4` and `~/Videos/kiroween-demo-usd.mp4`. Do not touch either file.
+  - Check `curl http://127.0.0.1:8130/health`. If the server is not up, stop and report this command for the user: `mkdir -p /tmp/video-final && (set -a; . ./.env; set +a; DATABASE_URL=sqlite:////tmp/video-final/demo.db ENABLED_PACKS=receipt_checker,repo_necromancer PYTHONUNBUFFERED=1 WEB_PORT=8130 nohup .venv/bin/python -m adapters.web > /tmp/video-final/server.log 2>&1 &)`
+  - Copy `record-usd.js` and `build-usd.py` from `~/Videos/kiroween-video-src/` to `record-final.js` and `build-final.py`. Set the output to `~/Videos/kiroween-demo-final.mp4` before anything else. Work in `/tmp/video-final`.
+  - Scene order: intro, USD planted total (find, fix, approve), a 10 to 15 s IDR moment, the ledger with separate USD and IDR totals, `/erp` audit of the USD record, RepoNecromancer, kiro card, end card. For the IDR moment use the `planted_subtotal_plus_tax_equals_total_idr` replay, or the nota_3 photo read heavily sped up if that is shorter and reliable. Caption it on one line, for example "Rupiah works too…". Keep the caption-bar layout.
+  - Verify with `ffprobe` (at most 180 s, 1280x720). View frames of every scene: no errors, no covered content, no overflowing text on `/erp`. Check `/tmp/video-final/server.log`.
+  - Stop the port 8130 server (or tell the user to stop it if the agent cannot). Confirm both original sha256 values are unchanged.
+  - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7_
 
 ## Notes
 
@@ -85,7 +124,12 @@ Remove unlicensed images, add the USD planted sample with a fix test, commit and
     { "id": 6, "tasks": ["6"] },
     { "id": 7, "tasks": ["7"] },
     { "id": 8, "tasks": ["8"] },
-    { "id": 9, "tasks": ["9"] }
+    { "id": 9, "tasks": ["9"] },
+    { "id": 10, "tasks": ["10"] },
+    { "id": 11, "tasks": ["11"] },
+    { "id": 12, "tasks": ["12"] },
+    { "id": 13, "tasks": ["13"] },
+    { "id": 14, "tasks": ["14"] }
   ]
 }
 ```

@@ -368,6 +368,23 @@ function document_radio(page, value) {
   return page.document.getElementsByName("currency").find((radio) => radio.value === value);
 }
 
+function noticeButtons(page) { return page.el("notice").children.filter((child) => child.tagName === "BUTTON"); }
+scenarios.a_failed_live_read_offers_try_again = async () => {
+  const page = await startPage({ override: { ...liveOverride, "POST /receipt_checker/start": { status: 422, body: { stage: "extract", message: "The model output did not match the toy schema. Last error: store: Field required" } } } });
+  page.el("text").value = "some receipt";
+  await fire(page.el("receipt-form"), "submit");
+  const failed = { ...view(page), buttons: noticeButtons(page).map((b) => ({ label: b.textContent, type: b.type })) };
+  page.fetchOverride("POST /receipt_checker/start", { status: 200, body: fixtures.responses["POST /receipt_checker/sample/" + names.clean].body });
+  await fire(noticeButtons(page)[0], "click");
+  const starts = page.requests.filter((request) => request.path === "/receipt_checker/start");
+  return { failed, bodies: starts.map((request) => request.body), after: view(page) };
+};
+scenarios.a_rejected_input_does_not_offer_try_again = async () => {
+  const page = await startPage({ override: { ...liveOverride, "POST /receipt_checker/start": { status: 422, body: { stage: "start", message: "Pick a currency." } } } });
+  page.el("text").value = "some receipt";
+  await fire(page.el("receipt-form"), "submit");
+  return { notice: page.el("notice").textContent, buttons: noticeButtons(page).length };
+};
 scenarios.live_reading_with_the_default_currency = async () => {
   const page = await startPage({ override: { ...liveOverride } });
   page.el("text").value = "some receipt";

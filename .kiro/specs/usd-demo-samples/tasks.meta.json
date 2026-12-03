@@ -171,6 +171,81 @@
         "executionId": "58c3718d-8fc0-4ceb-b1d1-bd831140e9d2",
         "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
         "timestamp": 1796294983390
+      },
+      {
+        "executionId": "58c3718d-8fc0-4ceb-b1d1-bd831140e9d2",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796295038932
+      }
+    ],
+    "10. Restore the IDR demo video (manual/ops task, no code tests)": [
+      {
+        "executionId": "58c3718d-8fc0-4ceb-b1d1-bd831140e9d2",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796295087318
+      },
+      {
+        "executionId": "58c3718d-8fc0-4ceb-b1d1-bd831140e9d2",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796295094288
+      },
+      {
+        "executionId": "00194e51-5a8b-4f38-b6e8-4997de70630c",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796296784953
+      }
+    ],
+    "11. Retry invalid model output, and add a \"Try again\" action": [
+      {
+        "executionId": "8fc3308a-47b4-46b6-b8f5-e6c768c51ec3",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796297195839
+      },
+      {
+        "executionId": "8fc3308a-47b4-46b6-b8f5-e6c768c51ec3",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796297202374
+      },
+      {
+        "executionId": "8fc3308a-47b4-46b6-b8f5-e6c768c51ec3",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796297941621
+      }
+    ],
+    "12. Make long values in the `/erp` audit table wrap or scroll inside their cell": [
+      {
+        "executionId": "8fc3308a-47b4-46b6-b8f5-e6c768c51ec3",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796297195942
+      },
+      {
+        "executionId": "8fc3308a-47b4-46b6-b8f5-e6c768c51ec3",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796297942511
+      },
+      {
+        "executionId": "8fc3308a-47b4-46b6-b8f5-e6c768c51ec3",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796298063470
+      }
+    ],
+    "13. Commit, push and smoke check production": [
+      {
+        "executionId": "8fc3308a-47b4-46b6-b8f5-e6c768c51ec3",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796297196048
+      },
+      {
+        "executionId": "8fc3308a-47b4-46b6-b8f5-e6c768c51ec3",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796298063521
+      }
+    ],
+    "14. Record the final combined demo video (manual/ops task, no code tests)": [
+      {
+        "executionId": "8fc3308a-47b4-46b6-b8f5-e6c768c51ec3",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796297196140
       }
     ]
   }

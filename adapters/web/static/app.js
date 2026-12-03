@@ -116,9 +116,15 @@
 
   // ---- messages and buttons ------------------------------------------------------------
 
-  function showNotice(message, kind) {
+  function showNotice(message, kind, action) {
     const box = $("notice");
     box.textContent = message;
+    if (action) {
+      const button = make("button", "notice-action", action.label);
+      button.type = "button";
+      button.addEventListener("click", action.run);
+      box.appendChild(button);
+    }
     box.className = "notice " + (kind || "info");
     box.setAttribute("role", kind === "error" ? "alert" : "status");
     box.hidden = false;
@@ -180,7 +186,10 @@
       data = null;
     }
     if (!response.ok) {
-      throw new Error(data && data.message ? data.message : hostMessage(response.status));
+      const failure = new Error(data && data.message ? data.message : hostMessage(response.status));
+      failure.status = response.status;
+      failure.stage = data && data.stage ? data.stage : "";
+      throw failure;
     }
     return data;
   }
@@ -484,6 +493,17 @@
     return changes;
   }
 
+  // A failed read leaves the form as it was, so the same read can simply be sent again.
+  function canRetryRead(error) {
+    if (error.status === undefined) return true; // the server could not be reached
+    return error.status >= 500 || (error.status === 422 && error.stage === "extract");
+  }
+  function showReadFailed(error) {
+    const plain = error.status === 422
+      ? "The receipt could not be read this time. Nothing was saved."
+      : error.message;
+    showNotice(plain, "error", { label: "Try again", run: () => guarded(readReceipt) });
+  }
   // A live read can take a while: the notice counts the seconds so the page does not look stuck.
   async function readReceipt() {
     const body = await buildStartBody();
@@ -496,9 +516,13 @@
     let review;
     try {
       review = await api("POST", "/" + encodeURIComponent(state.pack) + "/start", body);
-    } finally {
       if (timer !== null) clearInterval(timer);
       hideNotice();
+    } catch (error) {
+      if (timer !== null) clearInterval(timer);
+      if (!canRetryRead(error)) throw error;
+      showReadFailed(error);
+      return;
     }
     showReview(review, Math.round((Date.now() - started) / 1000));
   }

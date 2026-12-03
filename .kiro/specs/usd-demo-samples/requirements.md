@@ -113,3 +113,67 @@ The receipt_checker demo needs a USD planted sample whose single error is cleare
 1. WHEN the targeted tests pass, THE Maintainer SHALL commit the code fix, the test fix (if any), `tasks.md` and `tasks.meta.json` by naming each file.
 2. THE Maintainer SHALL exclude `apps/receipt_checker/samples/own/` from the commit.
 3. WHEN the commit is created, THE Maintainer SHALL push it to `origin main`.
+
+### Requirement 10: Restore the IDR demo video
+
+**User Story:** As a presenter, I want the IDR-led video back at `~/Videos/kiroween-demo.mp4`, so that both the IDR and USD demos exist side by side.
+
+#### Acceptance Criteria
+
+1. WHEN the restore starts, THE Maintainer SHALL inspect `build-usd.py`, `record-usd.js`, `/tmp/video/build*.py` and every output-path constant to find how the Original_Video was overwritten, SHALL fix any wrong output path, and SHALL report the cause.
+2. THE Recording_Setup SHALL rebuild the Original_Video from the original `record.js` and `build.py`, with scene 2 selecting IDR and `planted_subtotal_plus_tax_equals_total_idr`.
+3. THE Recording_Setup SHALL use the caption-bar layout from `build-usd.py` and SHALL save that change into `build.py`.
+4. THE Recording_Setup SHALL use the working directory `/tmp/video-idr`, a fresh SQLite database and the server on port 8130, never Neon.
+5. THE Maintainer SHALL record the sha256 of the Demo_Video before starting and SHALL confirm at the end that it is unchanged.
+6. IF any extracted frame of any scene shows an error or covered content, THEN THE Maintainer SHALL fix the cause and re-record.
+7. THE Original_Video SHALL be at most 180 seconds long at 1280x720.
+8. WHEN the restore ends, THE Recording_Setup SHALL stop the server.
+
+### Requirement 11: Retry invalid model output
+
+**User Story:** As a user, I want a photo read to survive one bad model answer, so that I do not see a 422 when a second try would succeed.
+
+#### Acceptance Criteria
+
+1. WHEN the model output fails schema validation, THE Extract_Stage SHALL ask the model again, up to the configured number of extra attempts, before it raises StageError.
+2. THE Extract_Stage SHALL keep its default of 2 extra attempts, SHALL accept a different count from 0 to 3 from the environment variable `EXTRACT_MAX_RETRIES`, and SHALL carry the field errors in each retry prompt.
+3. IF the environment variable is not a whole number from 0 to 3, THEN THE Config SHALL raise a ValueError that names the variable.
+4. IF every attempt fails validation, THEN THE Extract_Stage SHALL raise StageError("extract", message) with the attempt count and the field errors.
+5. THE Extract_Stage SHALL start no new attempt once 120 s have passed since the read began, so the worst case (120 s plus one full pass over the model chain of about 128 s) stays under the 300 s `maxDuration`.
+6. WHEN an answer from the backup model fails validation, THE Fallback_Client SHALL send the retry to the primary model again instead of pinning it to the backup for the cooldown.
+7. IF a read fails with a 422 from `POST /{pack}/start`, THEN THE Web_UI SHALL show a plain message and a "Try again" button that repeats the same read.
+
+### Requirement 12: Audit view cells wrap long values
+
+**User Story:** As an ERP user, I want long audit values to stay inside the page, so that I can read the extraction JSON on a phone and on a desktop.
+
+#### Acceptance Criteria
+
+1. THE ERP_Page SHALL wrap or scroll the "Old value" and "New value" cells inside the cell, without widening the page, at a 360 px and a 1280 px viewport.
+2. THE ERP_Page SHALL limit the height of those cells and scroll the content inside them when it is longer.
+3. THE ERP_Page SHALL keep short columns (time, kind, field) on one line.
+
+### Requirement 13: Deploy and smoke check
+
+**User Story:** As a maintainer, I want tasks 11 and 12 on production, so that the demo site has the fixes.
+
+#### Acceptance Criteria
+
+1. WHEN the targeted tests pass, THE Maintainer SHALL commit tasks 11 and 12 and the spec files by naming each file, and SHALL exclude `apps/receipt_checker/samples/own/`.
+2. WHEN the commit is created, THE Maintainer SHALL push it to `origin main`.
+3. WHEN the deploy finishes, THE Maintainer SHALL confirm that `https://kiroween-verification-skeleton-tau.vercel.app/` answers 200.
+4. THE Maintainer SHALL read one USD sample through `POST /receipt_checker/sample/<name>` and SHALL NOT approve it, so that no record is saved to Neon.
+
+### Requirement 14: Final combined demo video
+
+**User Story:** As a presenter, I want one USD-led video with a short IDR moment, so that I can submit a single demo.
+
+#### Acceptance Criteria
+
+1. WHEN the task starts, THE Recording_Setup SHALL check port 8130, and IF it is not serving, THEN THE Recording_Setup SHALL stop and report the server command to the user.
+2. THE Recording_Setup SHALL record the sha256 of `kiroween-demo.mp4` and `kiroween-demo-usd.mp4` first, and SHALL confirm at the end that both are unchanged.
+3. THE Final_Video SHALL play in this order: intro, USD planted total scene (find, fix, approve), an IDR moment of 10 to 15 s with a one-line caption, the ledger with separate USD and IDR totals, the `/erp` audit of the USD record, RepoNecromancer, the kiro card, the end card.
+4. THE Final_Video SHALL keep the caption-bar layout, be at most 180 s long, and be 1280x720.
+5. THE Recording_Setup SHALL save the scripts as `record-final.js` and `build-final.py` in `~/Videos/kiroween-video-src/` and SHALL write only `~/Videos/kiroween-demo-final.mp4`.
+6. THE Maintainer SHALL view frames of every scene, check the server log, and fix and re-record if a frame shows an error, covered content, or text overflowing on `/erp`.
+7. WHEN verification ends, THE Recording_Setup SHALL stop the server on port 8130.

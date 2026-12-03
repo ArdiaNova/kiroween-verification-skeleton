@@ -83,3 +83,30 @@ def test_a_second_gemini_model_sits_between_gemini_and_deepseek() -> None:
     assert isinstance(inner, FallbackClient) and isinstance(inner._primary, GeminiClient) and inner._primary.model == "m2"
     same = client_from_env({"LLM_API_KEY": "k", "LLM_MODEL": "m1", "LLM_BACKUP_MODEL": "m1"})
     assert isinstance(same, GeminiClient)  # a backup equal to the primary is skipped
+
+
+# ---- EXTRACT_MAX_RETRIES -----------------------------------------------------------------------
+from hypothesis import assume, given, strategies as st  # noqa: E402
+from core.config import retries_from_env  # noqa: E402
+from core.extract import DEFAULT_RETRIES  # noqa: E402
+
+
+def test_retries_default_and_from_env_reach_the_context() -> None:
+    assert retries_from_env({}) == DEFAULT_RETRIES == 2
+    assert retries_from_env({"EXTRACT_MAX_RETRIES": "  "}) == DEFAULT_RETRIES
+    assert retries_from_env({"EXTRACT_MAX_RETRIES": "0"}) == 0
+    ctx = context_from_env(FakeLLMClient(), {"DATABASE_URL": "sqlite://", "EXTRACT_MAX_RETRIES": "3"})
+    assert ctx.extract_retries == 3
+
+
+@given(st.integers(0, 3))
+def test_retries_accepts_every_whole_number_from_0_to_3(value: int) -> None:
+    assert retries_from_env({"EXTRACT_MAX_RETRIES": str(value)}) == value
+
+
+@given(st.one_of(st.integers(max_value=-1), st.integers(min_value=4), st.text(max_size=8)))
+def test_retries_outside_0_to_3_raise_a_value_error_naming_the_variable(value) -> None:
+    raw = str(value)
+    assume(raw.strip() not in {"", "0", "1", "2", "3"})  # blank means unset
+    with pytest.raises(ValueError, match="EXTRACT_MAX_RETRIES"):
+        retries_from_env({"EXTRACT_MAX_RETRIES": raw})

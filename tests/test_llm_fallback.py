@@ -128,3 +128,47 @@ def test_a_chain_of_two_vision_models_and_a_text_model_reads_images_with_the_sec
     chain = FallbackClient(Failing(), FallbackClient(second, deepseek(lambda r: httpx.Response(200))))
     assert chain.supports_images is True
     assert chain.complete("x", text=None, image=b"x", json_schema={}) == "S" and chain.model == "second"
+
+
+class BusyThenGood:
+    """Fails once (a busy provider), then answers well."""
+    model = "primary"
+
+    def __init__(self, answer: str) -> None:
+        self.calls, self._answer = 0, answer
+
+    def complete(self, prompt, *, text, image, json_schema):
+        self.calls += 1
+        if self.calls == 1:
+            raise GeminiError("busy")
+        return self._answer
+
+
+def test_a_rejected_backup_answer_sends_the_next_call_to_the_primary_again() -> None:
+    primary, backup = BusyThenGood("P"), FakeLLMClient(["bad", "bad"], model="b")
+    client = FallbackClient(primary, backup, cooldown=60, clock=Clock())
+    assert client.complete("x", text="t", image=None, json_schema={}) == "bad"
+    client.answer_rejected()
+    assert client.complete("x", text="t", image=None, json_schema={}) == "P" and client.model == "primary"
+    client.answer_rejected()  # the primary's own answer: nothing changes
+    assert primary.calls == 2
+
+
+def test_without_a_rejection_the_resting_primary_stays_resting() -> None:
+    primary = BusyThenGood("P")
+    client = FallbackClient(primary, FakeLLMClient(["b1", "b2"], model="b"), cooldown=60, clock=Clock())
+    client.complete("x", text="t", image=None, json_schema={})
+    client.complete("x", text="t", image=None, json_schema={})
+    assert primary.calls == 1
+
+
+def test_the_root_cause_scenario_invalid_backup_answers_no_longer_pin_every_retry_to_the_backup() -> None:
+    """The primary times out once; the backup answers badly. The retry must reach the primary."""
+    from datetime import datetime, timezone
+    from core.extract import extract
+    from tests.test_extract import TOY, VALID
+    primary = BusyThenGood(VALID)
+    chain = FallbackClient(primary, FakeLLMClient(["{}", "{}", "{}"], model="b"), cooldown=60, clock=Clock())
+    result = extract(TOY, chain, text="x", clock=lambda: datetime(2026, 1, 1, tzinfo=timezone.utc))
+    assert result.claims["store"] == "Cafe" and result.model == "primary"
+    assert primary.calls == 2

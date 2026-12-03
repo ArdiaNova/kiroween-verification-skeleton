@@ -5,6 +5,7 @@ the shapes the server really sends. See page_harness.js. Skipped when node is no
 """
 
 import json
+import re
 import shutil
 import subprocess
 from datetime import datetime, timezone
@@ -271,6 +272,25 @@ def test_a_lost_connection_during_an_action_shows_an_error_and_re_enables_the_bu
     assert data["notice"] == UNREACHABLE and data["noticeRole"] == "alert" and data["disabled"] == NO_BUTTON_DISABLED
 
 
+def test_a_failed_live_read_shows_a_plain_message_and_a_try_again_button_that_sends_the_same_read(report) -> None:
+    data = report["a_failed_live_read_offers_try_again"]
+    failed = data["failed"]
+    assert failed["notice"] == "The receipt could not be read this time. Nothing was saved.Try again"
+    assert "schema" not in failed["notice"] and failed["noticeRole"] == "alert"
+    assert failed["buttons"] == [{"label": "Try again", "type": "button"}]
+    assert len(data["bodies"]) == 2 and data["bodies"][0] == data["bodies"][1]
+    assert data["after"]["reviewHidden"] is False and data["after"]["noticeHidden"] is True
+
+
+def test_an_input_error_from_the_server_has_no_try_again_button(report) -> None:
+    assert report["a_rejected_input_does_not_offer_try_again"] == {"notice": "Pick a currency.", "buttons": 0}
+
+
+def test_the_try_again_button_is_built_without_inline_handlers() -> None:
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "Try again" in source and not re.search(r"onclick\s*=|setAttribute\(\s*[\"']on", source)
+
+
 def test_a_double_click_sends_one_request(report) -> None:
     assert report["a_double_click_sends_one_request"]["sampleRequests"] == 1
 
@@ -511,10 +531,10 @@ def test_a_photo_over_3_mb_is_shrunk_so_it_fits_a_hosts_request_limit(report) ->
 
 def test_answers_from_the_host_get_plain_messages(report) -> None:
     assert report["host_errors_get_plain_messages"]["notices"] == [
-        "Reading took too long. Try again, or try a sample receipt.",
-        "The photo is too large to send. Use a smaller photo.",
-        "The server is busy. Try again in a minute.",
-        "The server could not handle the request (500).",
+        "Reading took too long. Try again, or try a sample receipt.Try again",  # the button's label follows the text
+        "The photo is too large to send. Use a smaller photo.",  # not retryable: no button
+        "The server is busy. Try again in a minute.Try again",
+        "The server could not handle the request (500).Try again",
     ]
 
 

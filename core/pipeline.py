@@ -23,7 +23,7 @@ from pydantic import ValidationError
 from core.clock import Clock, utc_now
 from core.edits import apply_changes
 from core.errors import PackError, Stage, StageError
-from core.extract import describe_errors, extract
+from core.extract import DEFAULT_RETRIES, describe_errors, extract
 from core.limits import Limits, RateLimiter
 from core.llm import LLMClient
 from core.models import AuditEntry, Finding, Record, Review
@@ -46,6 +46,7 @@ class PipelineContext:
     client: LLMClient
     clock: Clock = utc_now
     transcriber: Transcriber | None = None  # None: audio input is off
+    extract_retries: int = DEFAULT_RETRIES  # extra model calls when an answer fails validation
 
     @classmethod
     def build(
@@ -57,6 +58,7 @@ class PipelineContext:
         ttl: timedelta = DEFAULT_TTL,
         clock: Clock = utc_now,
         transcriber: Transcriber | None = None,
+        extract_retries: int = DEFAULT_RETRIES,
     ) -> PipelineContext:
         """Wire sessions and the rate limiter to the same store and clock."""
         return cls(
@@ -66,6 +68,7 @@ class PipelineContext:
             client=client,
             clock=clock,
             transcriber=transcriber,
+            extract_retries=extract_retries,
         )
 
 
@@ -95,7 +98,8 @@ def start(
     ctx.limiter.check_and_record(limit_key or visitor_id)
     if audio is not None:
         text = transcribe_audio(ctx.transcriber, audio)  # the transcript is used as plain text input
-    extraction = extract(domain, ctx.client, text=text, image=image, clock=ctx.clock, hint=hint)
+    extraction = extract(domain, ctx.client, text=text, image=image, clock=ctx.clock, hint=hint,
+                      retries=ctx.extract_retries)
     findings = _verify(ctx, domain, extraction.claims, visitor_id)
     return ctx.sessions.create(
         pack=domain.name,

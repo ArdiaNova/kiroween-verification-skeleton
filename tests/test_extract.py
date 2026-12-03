@@ -13,7 +13,7 @@ from pydantic import Field
 
 import core.extract
 from core.errors import StageError
-from core.extract import MAX_RETRIES, extract
+from core.extract import DEFAULT_RETRIES, MAX_RETRIES_LIMIT, RETRY_START_LIMIT, extract
 from core.models import Claim, Extraction
 from packs._template.pack import PACK as TEMPLATE
 from tests.fakes import FakeLLMClient
@@ -112,7 +112,7 @@ def test_three_invalid_outputs_raise_stage_error_and_stop() -> None:
         run(client)
     assert err.value.stage == "extract"
     assert "after 3 attempts" in err.value.message and "toy schema" in err.value.message
-    assert len(client.calls) == MAX_RETRIES + 1 == 3
+    assert len(client.calls) == DEFAULT_RETRIES + 1 == 3
     assert client.remaining == 1  # the fourth response was never requested
 
 
@@ -162,7 +162,7 @@ def test_model_call_failure_becomes_a_stage_error_without_retry() -> None:
     assert "secret-token" not in err.value.message
 
 
-@given(st.lists(st.sampled_from(INVALID), max_size=MAX_RETRIES))
+@given(st.lists(st.sampled_from(INVALID), max_size=DEFAULT_RETRIES))
 def test_up_to_two_invalid_responses_then_a_valid_one_succeeds(bad: list[str]) -> None:
     client = FakeLLMClient([*bad, VALID])
     assert run(client).claims == {"store": "Cafe", "total": "12.50"}
@@ -175,6 +175,49 @@ def test_three_invalid_responses_always_raise(bad: list[str]) -> None:
     with pytest.raises(StageError) as err:
         run(client)
     assert err.value.stage == "extract" and len(client.calls) == 3
+
+
+def test_the_retry_prompt_carries_the_field_errors_and_the_attempt_count_is_reported() -> None:
+    client = FakeLLMClient(["{}", '{"store": 1, "total": "1"}'])
+    with pytest.raises(StageError) as err:
+        extract(TOY, client, text="x", clock=lambda: NOW, retries=1)
+    assert "after 2 attempts" in err.value.message and len(client.calls) == 2
+    assert client.calls[0].prompt != client.calls[1].prompt
+    assert "store: Field required" in client.calls[1].prompt
+
+
+def test_retries_zero_makes_one_call() -> None:
+    client = FakeLLMClient(["{}", VALID])
+    with pytest.raises(StageError, match="after 1 attempts"):
+        extract(TOY, client, text="x", clock=lambda: NOW, retries=0)
+    assert len(client.calls) == 1
+
+
+@pytest.mark.parametrize("retries", [-1, MAX_RETRIES_LIMIT + 1, True, 1.5])
+def test_an_out_of_range_retry_count_is_refused_before_any_call(retries) -> None:
+    client = FakeLLMClient([VALID])
+    with pytest.raises(StageError, match="retry count") as err:
+        extract(TOY, client, text="x", clock=lambda: NOW, retries=retries)
+    assert err.value.stage == "extract" and client.calls == []
+
+
+def test_no_new_attempt_starts_after_the_time_limit() -> None:
+    ticks = iter([0.0, RETRY_START_LIMIT + 1, RETRY_START_LIMIT + 2])
+    client = FakeLLMClient(["{}", VALID])
+    with pytest.raises(StageError, match="after 1 attempts"):
+        extract(TOY, client, text="x", clock=lambda: NOW, monotonic=lambda: next(ticks))
+    assert len(client.calls) == 1 and client.remaining == 1
+
+
+@given(st.integers(0, MAX_RETRIES_LIMIT), st.data())
+def test_any_retry_count_allows_exactly_that_many_extra_calls(retries: int, data) -> None:
+    bad = data.draw(st.lists(st.sampled_from(INVALID), min_size=retries + 1, max_size=retries + 1))
+    client = FakeLLMClient([*bad, VALID])
+    with pytest.raises(StageError) as err:
+        extract(TOY, client, text="x", clock=lambda: NOW, retries=retries)
+    assert len(client.calls) == retries + 1 and f"after {retries + 1} attempts" in err.value.message
+    ok = FakeLLMClient([*bad[:retries], VALID])
+    assert extract(TOY, ok, text="x", clock=lambda: NOW, retries=retries).claims["store"] == "Cafe"
 
 
 def test_extract_module_is_generic_and_does_not_touch_storage() -> None:

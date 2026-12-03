@@ -8,6 +8,7 @@ from collections.abc import Mapping
 
 import os
 
+from core.extract import DEFAULT_RETRIES, MAX_RETRIES_LIMIT
 from core.limits import Limits
 from core.llm import LLMClient
 from core.llm_deepseek import DeepSeekClient
@@ -23,7 +24,21 @@ def context_from_env(
 ) -> PipelineContext:
     """Create the store and context from `environ` (default: os.environ)."""
     store = SqlAlchemyStore(resolve_database_url(environ))
-    return PipelineContext.build(store, client, limits=Limits.from_env(environ), transcriber=transcriber)
+    return PipelineContext.build(
+        store, client, limits=Limits.from_env(environ), transcriber=transcriber,
+        extract_retries=retries_from_env(environ),
+    )
+
+
+def retries_from_env(environ: Mapping[str, str] | None = None) -> int:
+    """EXTRACT_MAX_RETRIES: extra model calls after an invalid answer (0 to 3). Unset or blank: the default."""
+    env = os.environ if environ is None else environ
+    raw = (env.get("EXTRACT_MAX_RETRIES") or "").strip()
+    if not raw:
+        return DEFAULT_RETRIES
+    if not (raw.isascii() and raw.isdigit() and int(raw) <= MAX_RETRIES_LIMIT):
+        raise ValueError(f"EXTRACT_MAX_RETRIES must be a whole number from 0 to {MAX_RETRIES_LIMIT}, got {raw[:20]!r}.")
+    return int(raw)
 
 
 def client_from_env(environ: Mapping[str, str] | None = None) -> LLMClient | None:

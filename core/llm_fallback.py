@@ -58,6 +58,7 @@ class FallbackClient:
                 answer = self._primary.complete(prompt, text=text, image=image, json_schema=json_schema)
                 self._rest_until = 0.0
                 self._local.model = self._primary.model
+                self._local.from_backup = False
                 return answer
             except LLMProviderError as exc:
                 if not backup_ok:
@@ -66,4 +67,14 @@ class FallbackClient:
                 log.warning("Primary model failed (%s). Using the backup.", type(exc).__name__)
         answer = self._backup.complete(prompt, text=text, image=image, json_schema=json_schema)
         self._local.model = self._backup.model
+        self._local.from_backup = True
         return answer
+
+    def answer_rejected(self) -> None:
+        """The caller found the last answer unusable. If the backup gave it, the next call tries the primary again."""
+        if not getattr(self._local, "from_backup", False):
+            return
+        self._rest_until = 0.0
+        notify = getattr(self._backup, "answer_rejected", None)
+        if callable(notify):
+            notify()

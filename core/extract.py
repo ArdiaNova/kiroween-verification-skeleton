@@ -2,8 +2,12 @@
 
 The JSON schema comes from the pack's Pydantic model. Model output is validated
 with that same model. Bad output is never repaired: it is retried (at most
-MAX_RETRIES times) and then reported as StageError("extract"). Nothing is saved
-here, so a failure leaves no trace.
+`retries` times) and then reported as StageError("extract"). Nothing is saved
+here, so a failure leaves no trace. Each retry prompt carries the field errors. A client
+that has an `answer_rejected()` method is told when its answer failed validation, so a
+fallback chain can send the retry to its first model again instead of the backup again.
+No new attempt starts once RETRY_START_LIMIT seconds have passed, so the retries stay
+inside the host's time limit (worst case: limit plus one full pass over the model chain).
 
 An optional hint is one short line of text that the caller states as fact. It is
 added to the end of the prompt, on every attempt. The caller must write it, never
@@ -12,8 +16,11 @@ copy raw user input into it. A blank hint counts as no hint.
 
 from __future__ import annotations
 
+import logging
 import secrets
+import time
 import unicodedata
+from collections.abc import Callable
 
 from pydantic import ValidationError
 
@@ -23,7 +30,11 @@ from core.llm import LLMClient
 from core.models import Extraction
 from core.pack import DomainPack
 
-MAX_RETRIES = 2
+log = logging.getLogger(__name__)
+
+DEFAULT_RETRIES = 2  # extra attempts after the first
+MAX_RETRIES_LIMIT = 3
+RETRY_START_LIMIT = 120.0  # seconds: later than this, no new attempt starts
 MAX_HINT_CHARS = 200
 HINT_LABEL = "Information given by the user (trust it over guessing):"
 _MAX_ERROR_CHARS = 1000
@@ -37,17 +48,25 @@ def extract(
     image: bytes | None = None,
     clock: Clock = utc_now,
     hint: str | None = None,
+    retries: int = DEFAULT_RETRIES,
+    monotonic: Callable[[], float] = time.monotonic,
 ) -> Extraction:
+    _check_retries(retries)
     _check_input(text, image)
     base_prompt = _with_hint(pack.prompt, _check_hint(hint))
     json_schema = pack.schema.model_json_schema()
-    prompt, error = base_prompt, ""
-    for _ in range(MAX_RETRIES + 1):
+    prompt, error, started, attempts = base_prompt, "", monotonic(), 0
+    for attempt in range(1, retries + 2):
+        if attempt > 1 and monotonic() - started >= RETRY_START_LIMIT:
+            break
+        attempts = attempt
         raw = _ask(client, prompt, text, image, json_schema)
         try:
             claims = pack.schema.model_validate_json(raw)
         except ValidationError as exc:
             error = describe_errors(exc)
+            log.warning("Attempt %d of %d was rejected by the %s schema: %s", attempt, retries + 1, pack.name, error)
+            _tell_rejected(client)
             prompt = _retry_prompt(base_prompt, error)
             continue
         return Extraction(
@@ -61,8 +80,19 @@ def extract(
     raise StageError(
         "extract",
         f"The model output did not match the {pack.name} schema after "
-        f"{MAX_RETRIES + 1} attempts. Last error: {error}",
+        f"{attempts} attempts. Last error: {error}",
     )
+
+
+def _check_retries(retries: int) -> None:
+    if isinstance(retries, bool) or not isinstance(retries, int) or not 0 <= retries <= MAX_RETRIES_LIMIT:
+        raise StageError("extract", f"The retry count must be a whole number from 0 to {MAX_RETRIES_LIMIT}.")
+
+
+def _tell_rejected(client: LLMClient) -> None:
+    notify = getattr(client, "answer_rejected", None)
+    if callable(notify):
+        notify()
 
 
 def _check_input(text: str | None, image: bytes | None) -> None:
