@@ -13,6 +13,10 @@ The receipt_checker demo needs a USD planted sample whose single error is cleare
 - **Downloaded_Images**: The untracked files `sample-US-receipt-1.png`, `sample-US-receipt-2png` and `sampe-US-receipt-3.jpg` in `apps/receipt_checker/samples/images/usd/`.
 - **Demo_Video**: `~/Videos/kiroween-demo-usd.mp4`.
 - **Original_Video**: `~/Videos/kiroween-demo.mp4`.
+- **Voice_Script**: `~/Videos/kiroween-video-src/voiceover-script.md` plus `voiceover-slots.json` beside it, listing the narration slots of the Final_Video.
+- **Voice_Folder**: `~/Videos/kiroween-voice/`, where the user puts one audio clip per slot.
+- **Mix_Script**: `~/Videos/kiroween-video-src/mix-voice.py`, which mixes the Voice_Folder clips into the Final_Video.
+- **Stretch_Build**: `~/Videos/kiroween-video-src/build-final-voice.py`, which renders the Final_Video with longer cards and freeze-frame holds so the fixed clips fit.
 
 ## Requirements
 
@@ -177,3 +181,58 @@ The receipt_checker demo needs a USD planted sample whose single error is cleare
 5. THE Recording_Setup SHALL save the scripts as `record-final.js` and `build-final.py` in `~/Videos/kiroween-video-src/` and SHALL write only `~/Videos/kiroween-demo-final.mp4`.
 6. THE Maintainer SHALL view frames of every scene, check the server log, and fix and re-record if a frame shows an error, covered content, or text overflowing on `/erp`.
 7. WHEN verification ends, THE Recording_Setup SHALL stop the server on port 8130.
+### Requirement 15: Extended final demo video
+**User Story:** As a presenter, I want the final video to use most of the 3-minute limit, so that it shows a live photo read and gives more time to the second app and to Kiro.
+#### Acceptance Criteria
+1. THE Recording_Setup SHALL record the sha256 of `kiroween-demo.mp4` and `kiroween-demo-usd.mp4` first, and SHALL confirm at the end that both are unchanged.
+2. THE Recording_Setup SHALL work in `/tmp/video-final2` against the user-started server on port 8130 with SQLite at `/tmp/video-final2/demo.db`, and SHALL read neither `.env` nor Neon.
+3. THE Final_Video SHALL play in this order: intro and problem cards, USD planted total scene (find, fix, approve), a live photo read of a clean USD PNG from `apps/receipt_checker/samples/images/usd/` of about 30 s, an IDR sample replay of about 15 s, the ledger with separate USD and IDR totals and the CSV export button, the `/erp` audit of the USD record, a longer RepoNecromancer scene captioned as the same core in a second app, a longer Kiro card, the end card.
+4. WHILE the photo read scene plays, THE Final_Video SHALL show the uploaded image beside "What was read" and the findings, with the model wait sped up.
+5. IF the photo read shows an error notice, THEN THE Recording_Setup SHALL retry the read, up to 3 attempts in total.
+6. THE Kiro card SHALL name specs, steering, hooks, property tests and the test count of about 1900.
+7. THE Final_Video SHALL be 165 to 175 s long as a target, at most 180 s, at 1280x720, with captions of at most 2 lines inside the caption bar.
+8. THE Recording_Setup SHALL update `record-final.js` and `build-final.py` in `~/Videos/kiroween-video-src/` and SHALL write only `~/Videos/kiroween-demo-final.mp4`, overwriting the 1:56 version.
+9. IF a frame of any scene shows an error, covered content or overflowing text, THEN THE Maintainer SHALL fix the cause and re-record.
+10. WHEN verification ends, THE Maintainer SHALL check `/tmp/video-final2/server.log` and SHALL stop only the server on port 8130, with no commit.
+
+### Requirement 16: Voice-over script with exact slot times
+
+**User Story:** As a presenter, I want a narration script timed to the silent final video, so that I can generate matching voice clips with my own TTS tool.
+
+#### Acceptance Criteria
+
+1. THE Voice_Script SHALL compute slot times from the card lengths, the `captions` list and the `out()` time map of `build-final.py` over `/tmp/video-final2/markers.json`, without re-rendering video.
+2. THE Voice_Script SHALL give each slot an id, a start time in final-video seconds with 1 decimal, an end time, a slot length, the on-screen caption, a narration line and a filename of the form `<start as 000.0>_<id>.<ext>`.
+3. THE Voice_Script SHALL include slots for the intro, problem, kiro and end cards, with narration that matches their on-screen text.
+4. THE Voice_Script SHALL keep each narration line within its slot length at about 2.5 words per second, with abbreviations and amounts written as spoken words.
+5. WHERE adjacent caption slots are shorter than about 3 s, THE Voice_Script SHALL merge them into one narration slot.
+6. THE Voice_Script SHALL state at the top that clips go in the Voice_Folder, use one voice, and stay within their slot length.
+
+### Requirement 17: Mix the voice clips into the final video
+
+**User Story:** As a presenter, I want a script that places my voice clips at their start times, so that the final video has narration without re-rendering.
+
+#### Acceptance Criteria
+
+1. WHEN the Mix_Script runs, THE Mix_Script SHALL read every wav, mp3, m4a or ogg file in the Voice_Folder and place each clip at the start time parsed from its filename prefix.
+2. THE Mix_Script SHALL mix the clips without per-input normalisation, loudness-normalise the result to about -16 LUFS, copy the video stream without re-encoding, and write `~/Videos/kiroween-demo-final-voice.mp4`.
+3. IF a clip is longer than its matching slot in `voiceover-slots.json` or overlaps the next clip, THEN THE Mix_Script SHALL print a warning and continue.
+4. IF the Voice_Folder holds no audio file or a filename has no time prefix, THEN THE Mix_Script SHALL exit with a non-zero status and a message naming the problem.
+5. THE Mix_Script SHALL refuse to write to `kiroween-demo-final.mp4`, `kiroween-demo-usd.mp4` or `kiroween-demo.mp4`.
+6. WHEN the mix is written, THE Mix_Script SHALL confirm with ffprobe that the output has an audio stream, the same duration as the input within 0.1 s, and a duration of at most 180 s.
+7. WHILE the user's clips are not yet in the Voice_Folder, THE Maintainer SHALL dry-run the Mix_Script on 2 to 3 throwaway clips in `/tmp` with a `/tmp` output, and SHALL delete them afterwards.
+
+### Requirement 18: Stretch the video to fit the existing voice clips
+
+**User Story:** As a presenter, I want the final video stretched so that my fixed voice clips fit their slots, so that I do not have to re-record narration.
+
+#### Acceptance Criteria
+
+1. THE Maintainer SHALL leave every file in the Voice_Folder unchanged, with no rename, edit or delete.
+2. THE Stretch_Build SHALL be a new `build-final-voice.py` that renders `~/Videos/kiroween-demo-final-stretched.mp4` from `/tmp/video-final2/raw.webm` and `markers.json`, leaving `build-final.py` unchanged and without re-recording or starting a server.
+3. THE Stretch_Build SHALL make each slot at least its clip length plus about 0.4 s by lengthening the intro and problem cards and adding freeze-frame holds at the end of the home, flagged-total, 06 and 09 slots, with each caption shown over its stretched interval.
+4. THE Stretch_Build SHALL write `voiceover-slots-stretched.json` with the same ids and filenames as `voiceover-slots.json` and a new `start` for each slot.
+5. WHERE a slots file is given with `--slots`, THE Mix_Script SHALL place each clip at the `start` of the slot whose id or filename matches the clip's filename stem, and SHALL use the filename prefix time only when no slots file is given.
+6. IF the stretched video would exceed 179.5 s, THEN THE Mix_Script SHALL apply `atempo` of at most 1.15 to the longest clips within the mix to close the gap.
+7. WHEN the mix runs with `--fit` into `~/Videos/kiroween-demo-final-voice.mp4`, THE Mix_Script SHALL print no overrun or overlap warning, and ffprobe SHALL show one audio stream, at most 180 s and 1280x720.
+8. WHEN the mix is written, THE Maintainer SHALL confirm speech onsets with silencedetect near each new slot start, view frames at every hold, and confirm the sha256 of `kiroween-demo.mp4`, `kiroween-demo-usd.mp4` and `kiroween-demo-final.mp4` is unchanged, without committing.

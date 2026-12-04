@@ -239,6 +239,11 @@
         "executionId": "8fc3308a-47b4-46b6-b8f5-e6c768c51ec3",
         "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
         "timestamp": 1796298063521
+      },
+      {
+        "executionId": "8fc3308a-47b4-46b6-b8f5-e6c768c51ec3",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796349317982
       }
     ],
     "14. Record the final combined demo video (manual/ops task, no code tests)": [
@@ -246,6 +251,84 @@
         "executionId": "8fc3308a-47b4-46b6-b8f5-e6c768c51ec3",
         "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
         "timestamp": 1796297196140
+      },
+      {
+        "executionId": "8fc3308a-47b4-46b6-b8f5-e6c768c51ec3",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796349381623
+      },
+      {
+        "executionId": "8fc3308a-47b4-46b6-b8f5-e6c768c51ec3",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796349877512
+      }
+    ],
+    "15. Extend the final demo video to the 3-minute limit (manual/ops task, no code tests)": [
+      {
+        "executionId": "1f9f9b92-4b29-434b-a2fa-1f1dafb845ec",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796350423768
+      },
+      {
+        "executionId": "1f9f9b92-4b29-434b-a2fa-1f1dafb845ec",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796350429403
+      },
+      {
+        "executionId": "1f9f9b92-4b29-434b-a2fa-1f1dafb845ec",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796351439444
+      }
+    ],
+    "16. Write the voice-over script with exact slot times (manual/ops task, no code tests)": [
+      {
+        "executionId": "c736c85d-4dc0-4245-a134-94ce7c42f952",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796352131369
+      },
+      {
+        "executionId": "c736c85d-4dc0-4245-a134-94ce7c42f952",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796352136594
+      },
+      {
+        "executionId": "c736c85d-4dc0-4245-a134-94ce7c42f952",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796352294059
+      }
+    ],
+    "17. Write and dry-run the voice mix script, then mix the user's clips (manual/ops task, no code tests)": [
+      {
+        "executionId": "c736c85d-4dc0-4245-a134-94ce7c42f952",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796352131849
+      },
+      {
+        "executionId": "c736c85d-4dc0-4245-a134-94ce7c42f952",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796352294859
+      },
+      {
+        "executionId": "5a87a5e8-d621-49fd-a9c0-16b1ce4e0aef",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796355833623
+      }
+    ],
+    "18. Stretch the video to fit the existing clips, then remix (manual/ops task, no code tests)": [
+      {
+        "executionId": "5a87a5e8-d621-49fd-a9c0-16b1ce4e0aef",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796355833862
+      },
+      {
+        "executionId": "5a87a5e8-d621-49fd-a9c0-16b1ce4e0aef",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796355840988
+      },
+      {
+        "executionId": "5a87a5e8-d621-49fd-a9c0-16b1ce4e0aef",
+        "chatSessionId": "sess_a46376e2-adb3-41f7-a1c6-847549042640",
+        "timestamp": 1796356582180
       }
     ]
   }
